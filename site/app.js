@@ -1,4 +1,4 @@
-import { APPS, MIN_FIRMWARE, Drive, atLeast, inspect, install, modelName, problems, uninstall, writeCheck } from "./kindle.js";
+import { APPS, MIN_FIRMWARE, Drive, atLeast, countBooks, inspect, install, modelName, problems, uninstall, unreadable, writeCheck } from "./kindle.js";
 import { readZip } from "./zip.js";
 import { demoKindle, demoRestart } from "./demo.js";
 
@@ -272,7 +272,11 @@ function removed() {
 const radio = (name, value, title, note) => `
   <label><input type="radio" name="${name}" value="${value}"${choice[name] === value ? " checked" : ""}><span>${title}</span><small>${note}</small></label>`;
 
-function choose() {
+async function choose() {
+  const books = await countBooks(drive);
+  if (!kindle.installed && !choice.picked && unreadable(books, "verso").unread > unreadable(books, "verso").total / 2) {
+    choice.app = "koreader";
+  }
   show(3, `
     <h1>Choose your reading app</h1>
     <fieldset class="choices"><legend hidden>App</legend>
@@ -280,6 +284,7 @@ function choose() {
       ${radio("app", "koreader", "KOReader", "Does nearly everything and has a setting for all of it. Reads almost any format.")}
       ${radio("app", "custom", "Something else", "An app you have already put on the Kindle.")}
     </fieldset>
+    <div id="books" class="box" role="status" hidden></div>
     <div id="custom" class="box" hidden>
       <label class="field">Name<input type="text" id="name" value="${esc(choice.custom.name)}" placeholder="My app"></label>
       <label class="field">Its folder on the Kindle's drive<input type="text" id="folder" value="${esc(choice.custom.folder)}" placeholder="myapp"></label>
@@ -305,6 +310,7 @@ function choose() {
     <p class="soft">To join a new Wi-Fi network later, go back to the normal Kindle for a moment. Networks you have already joined keep working.</p>`,
   [["Install", async () => {
     for (const name of ["app", "strip", "network"]) choice[name] = $(`[name=${name}]:checked`).value;
+    choice.picked = true;
     choice.bluetooth = $("#bluetooth").checked;
     choice.every = $("#every").checked;
     if (choice.app === "custom") {
@@ -320,9 +326,20 @@ function choose() {
     }
     await copy();
   }, "main"]]);
-  const custom = () => ($("#custom").hidden = $("[name=app]:checked").value !== "custom");
-  document.querySelectorAll("[name=app]").forEach((r) => (r.onchange = custom));
-  custom();
+  const update = () => {
+    const app = $("[name=app]:checked").value;
+    $("#custom").hidden = app !== "custom";
+    const { total, unread, formats } = unreadable(books, app);
+    $("#books").hidden = !unread;
+    if (!unread) return;
+    const others = Object.keys(APPS).filter((other) => other !== app && unreadable(books, other).unread < unread);
+    $("#books").classList.toggle("warn", unread === total);
+    $("#books").innerHTML = `<p><strong>${APPS[app].name} cannot open ${unread === total ? "any" : unread} of the ${total} books on this Kindle.</strong>
+      They are ${formats.join(" and ")}.${others.length ? ` ${APPS[others[0]].name} can open ${unreadable(books, others[0]).unread ? "more of them" : "them"}.` : ""}
+      You can also convert them to EPUB with Calibre. Books bought from Amazon are usually locked to its own software.</p>`;
+  };
+  document.querySelectorAll("[name=app]").forEach((r) => (r.onchange = update));
+  update();
 }
 
 async function copy() {
@@ -330,7 +347,7 @@ async function copy() {
     <h1>Copying to your Kindle</h1>
     <p id="what">Downloading…</p>
     <progress id="bar" max="1"></progress>
-    <p class="soft">Keep the cable in and this page open. KOReader has about a thousand small files, so it can take a few minutes.</p>`);
+    <p class="soft">Keep the cable in and this page open.${choice.app === "koreader" ? " KOReader has about a thousand small files, so it can take a few minutes." : ""}</p>`);
   const stay = (e) => e.preventDefault();
   addEventListener("beforeunload", stay);
   try {
@@ -371,7 +388,7 @@ function done() {
     </div>
     <p><strong>To add books by cable,</strong> close ${esc(name)} first. The drive appears once the normal Kindle is back.</p>
     <h2>Did it work?</h2>
-    <p>Please tell us either way. It opens a form on GitHub, filled in with your model${model ? ` (${esc(model)})` : ""}, for you to read before sending.</p>`,
+    <p>Please tell us either way. It opens a post in our device reports on GitHub, filled in with your model${model ? ` (${esc(model)})` : ""}, for you to read before sending.</p>`,
   [["It worked", () => report(true), "main"], ["It did not work", () => report(false)], ["Finish", start]]);
 }
 
@@ -392,8 +409,8 @@ If it did not work, please attach unkindle/unkindle.log and unkindle/autostart.l
 \`\`\`
 ${lines}
 \`\`\``;
-  const query = new URLSearchParams({ title: `[Device] ${model}: ${worked ? "works" : "does not work"}`, body, labels: "device-report" });
-  window.open(`${REPO}/issues/new?${query}`, "_blank", "noopener");
+  const query = new URLSearchParams({ title: `[Device] ${model}: ${worked ? "works" : "does not work"}`, body, category: "device-reports" });
+  window.open(`${REPO}/discussions/new?${query}`, "_blank", "noopener");
 }
 
 start();

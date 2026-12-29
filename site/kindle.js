@@ -4,8 +4,11 @@ import { crc32 } from "./zip.js";
 
 export const MIN_FIRMWARE = "5.16.3";
 export const APPS = {
-  verso: { name: "Verso", folder: "verso" },
-  koreader: { name: "KOReader", folder: "koreader" },
+  verso: { name: "Verso", folder: "verso", reads: ["epub", "fb2", "pdf", "cbz", "cbt", "md"] },
+  koreader: {
+    name: "KOReader", folder: "koreader",
+    reads: ["epub", "fb2", "pdf", "cbz", "cbt", "md", "mobi", "azw", "azw3", "prc", "djvu", "docx", "rtf"],
+  },
 };
 const CHECK_FILE = "unkindle-check.txt";
 const isMissing = (e) => e.name === "NotFoundError" || e.name === "TypeMismatchError";
@@ -115,6 +118,36 @@ export async function inspect(drive) {
     installed: await drive.exists("unkindle/unkindle.sh"),
     settings: parsePairs(await drive.text("unkindle/unkindle.conf")),
   };
+}
+
+const BOOKS = new Set([...APPS.koreader.reads, "kfx", "azw8", "kpf"]);
+
+/** How many books of each format are on the Kindle, such as { mobi: 5 }. */
+export async function countBooks(drive) {
+  const counts = {};
+  const walk = async (dir) => {
+    for await (const [name, entry] of dir.entries()) {
+      if (name.startsWith(".")) continue;
+      if (entry.kind === "directory") {
+        // .sdr folders hold reading data, and dictionaries are not for reading.
+        if (!name.endsWith(".sdr") && name !== "dictionaries") await walk(entry);
+        continue;
+      }
+      const format = name.split(".").pop().toLowerCase();
+      if (BOOKS.has(format)) counts[format] = (counts[format] || 0) + 1;
+    }
+  };
+  await walk(await drive.folder(["documents"]));
+  return counts;
+}
+
+/** The books in `counts` that `app` cannot open: { total, unread, formats }. */
+export function unreadable(counts, app) {
+  const reads = APPS[app]?.reads;
+  const entries = Object.entries(counts);
+  const missed = reads ? entries.filter(([format]) => !reads.includes(format)) : [];
+  const sum = (list) => list.reduce((n, [, count]) => n + count, 0);
+  return { total: sum(entries), unread: sum(missed), formats: missed.map(([format]) => format.toUpperCase()) };
 }
 
 /** Reasons this Kindle cannot run Unkindle, in words for its owner. */

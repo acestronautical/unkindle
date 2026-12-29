@@ -46,7 +46,7 @@ downloaded for you. Back up your books first.
 | Oasis 3 (2019) | 5.18.2 | Works with Verso and KOReader: starting with the Kindle, sleep and wake, Wi-Fi for the app only, rescue. Sleep covers are not tested yet. |
 | Anything else | | Untested |
 
-**Did it work on yours?** Please [send a device report](../../issues/new?template=device-report.md), whether it
+**Did it work on yours?** Please [post a device report](../../discussions/new?category=device-reports), whether it
 worked or not. That is how this table grows.
 
 ## Use it
