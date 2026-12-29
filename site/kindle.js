@@ -5,7 +5,13 @@ import { crc32 } from "./zip.js";
 export const MIN_FIRMWARE = "5.12.2.2";
 // Its libraries changed type here, so apps that use them need another build before it.
 const NEW_LIBRARIES = "5.16.3";
+// Whose screens Kuiwi can draw on so far.
+const KUIWI_MODELS = ["Kindle Oasis 2", "Kindle Oasis 3"];
+export const canRunKuiwi = (check) => KUIWI_MODELS.includes(modelName(check?.model));
 export const APPS = {
+  kuiwi: {
+    name: "Kuiwi", folder: "kuiwi", close: "tap Connect when it asks", reads: ["epub", "mobi", "azw", "azw3", "prc", "fb2", "md"],
+  },
   verso: { name: "Verso", folder: "verso", close: "tap the arrow icon at the top right of its home screen", reads: ["epub", "fb2", "pdf", "cbz", "cbt", "md"] },
   koreader: {
     name: "KOReader", folder: "koreader", close: "tap near the top of the screen for the menu, open its last tab, then choose Exit",

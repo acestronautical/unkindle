@@ -1,5 +1,5 @@
 import {
-  APPS, MIN_FIRMWARE, Drive, appFile, atLeast, countBooks, inspect, install, modelName, offlineOnly, problems, uninstall, unreadable, writeCheck,
+  APPS, MIN_FIRMWARE, Drive, appFile, atLeast, canRunKuiwi, countBooks, inspect, install, modelName, offlineOnly, problems, uninstall, unreadable, writeCheck,
 } from "./kindle.js";
 import { readZip } from "./zip.js";
 import { demoKindle, demoRestart } from "./demo.js";
@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 let drive = null;
 let kindle = null;
 const choice = {
-  app: "verso", strip: "full", network: "app", bluetooth: true, every: true,
+  app: "kuiwi", strip: "full", network: "app", bluetooth: true, every: true,
   custom: { name: "", folder: "", command: "" },
 };
 
@@ -109,6 +109,7 @@ function start() {
         <p><strong>This browser cannot write to a drive.</strong> Please open this page in <strong>Chrome</strong> or
           <strong>Edge</strong> on a computer.</p>
         <p>Or do it by hand: unzip one of these, and copy what is inside to the top of the Kindle's drive.
+          <a href="files/by-hand-kuiwi.zip">With Kuiwi</a>, for the Oasis 2 and 3 only ·
           <a href="files/by-hand-verso.zip">With Verso</a> · <a href="files/by-hand-koreader.zip">With KOReader</a> ·
           <a href="files/by-hand-koreader-older.zip">With KOReader, for firmware before 5.16.3</a></p>
       </div>`}
@@ -140,7 +141,7 @@ function connect(back = false) {
     <ol>
       ${back ? `<li><strong>Leave the reading app open</strong> for now.</li>` : ""}
       <li>Wake the Kindle and plug it into this computer.</li>
-      ${back ? `<li><strong>Close the reading app.</strong> In Verso, tap <strong>Exit to connect to computer</strong> when it asks, or ${APPS.verso.close}. In KOReader,
+      ${back ? `<li><strong>Close the reading app.</strong> In Kuiwi, ${APPS.kuiwi.close}. In Verso, tap <strong>Exit to connect to computer</strong> when it asks, or ${APPS.verso.close}. In KOReader,
         ${APPS.koreader.close}.</li>` : ""}
       <li>Wait until it appears as a drive called <strong>Kindle</strong>.</li>
       <li>Click the button, choose that drive, and allow this page to change it.</li>
@@ -279,7 +280,7 @@ function manage() {
     <p>It is set up with <strong>${esc(app)}</strong>, and ${on ? "starts with the Kindle" : "does <strong>not</strong> start with the Kindle"}.</p>
     <h2>Uninstall</h2>
     <p>This removes Unkindle completely and brings back Amazon's software. Your books stay. It takes effect at the next restart.</p>
-    <label class="check"><input type="checkbox" id="apps"><span>Also delete Verso and KOReader</span>
+    <label class="check"><input type="checkbox" id="apps"><span>Also delete Kuiwi, Verso and KOReader</span>
       <small>This includes their highlights, notes and reading positions.</small></label>`,
   [["Change or update", () => {
     const s = kindle.settings;
@@ -309,13 +310,16 @@ async function choose() {
   const books = await countBooks(drive);
   const offline = offlineOnly(kindle.check);
   if (offline) choice.network = "off";
-  if (!kindle.installed && !choice.picked && unreadable(books, "verso").unread > unreadable(books, "verso").total / 2) {
+  const kuiwi = canRunKuiwi(kindle.check);
+  if (!kuiwi && choice.app === "kuiwi") choice.app = "verso";
+  if (!kindle.installed && !choice.picked && choice.app === "verso" && unreadable(books, "verso").unread > unreadable(books, "verso").total / 2) {
     choice.app = "koreader";
   }
   show(3, `
     <h1>Choose your reading app</h1>
     <fieldset class="choices"><legend hidden>App</legend>
-      ${radio("app", "verso", "Verso", "Clean and quick, and close to a Kindle in feel. A good first choice. Reads EPUB, PDF and comics, not MOBI or AZW3.")}
+      ${kuiwi ? radio("app", "kuiwi", "Kuiwi", "Calm and quick, and made for Unkindle. Has a web browser. Reads EPUB, MOBI and AZW3, not PDF or comics. New, and only for the Oasis 2 and 3 so far.") : ""}
+      ${radio("app", "verso", "Verso", `Clean and quick, and close to a Kindle in feel.${kuiwi ? "" : " A good first choice."} Reads EPUB, PDF and comics, not MOBI or AZW3.`)}
       ${radio("app", "koreader", "KOReader", "Does nearly everything and has a setting for all of it. Reads almost any format.")}
       ${radio("app", "custom", "Something else", "An app you have already put on the Kindle.")}
     </fieldset>
@@ -342,7 +346,7 @@ async function choose() {
       <label class="check"><input type="checkbox" id="every"${choice.every ? " checked" : ""}><span>Start every time the Kindle starts</span>
         <small>Untick to try it once, at the next restart only.</small></label>
     </details>
-    ${offline ? "" : `<p class="soft">To join a new Wi-Fi network later, switch back to Amazon's interface for a moment. Networks you have already joined keep working.</p>`}`,
+    ${offline ? "" : `<p class="soft">Kuiwi can join Wi-Fi networks itself. With other apps, to join a new Wi-Fi network later, switch back to Amazon's interface for a moment. Networks you have already joined keep working.</p>`}`,
   [["Install", async () => {
     for (const name of ["app", "strip", "network"]) choice[name] = $(`[name=${name}]:checked`).value;
     choice.picked = true;
@@ -367,7 +371,7 @@ async function choose() {
     const { total, unread, formats } = unreadable(books, app);
     $("#books").hidden = !unread;
     if (!unread) return;
-    const others = Object.keys(APPS).filter((other) => other !== app && unreadable(books, other).unread < unread);
+    const others = Object.keys(APPS).filter((other) => other !== app && (kuiwi || other !== "kuiwi") && unreadable(books, other).unread < unread);
     $("#books").classList.toggle("warn", unread === total);
     $("#books").innerHTML = `<p><strong>${APPS[app].name} cannot open ${unread === total ? "any" : unread} of the ${total} books on this Kindle.</strong>
       They are ${formats.join(" and ")}.${others.length ? ` ${APPS[others[0]].name} can open ${unreadable(books, others[0]).unread ? "more of them" : "them"}.` : ""}
@@ -419,7 +423,7 @@ function done() {
     </div>
     <ul>
       <li><strong>Closing ${esc(name)} opens it again.</strong> Amazon's interface stays off.</li>
-      <li><strong>To add books with Calibre or by cable,</strong> plug the Kindle in and close ${esc(name)}${choice.app === "verso" ? ", or tap <strong>Exit to connect to computer</strong> when it asks" : ""}.
+      <li><strong>To add books with Calibre or by cable,</strong> plug the Kindle in and ${choice.app === "kuiwi" ? APPS.kuiwi.close : `close ${esc(name)}`}${choice.app === "verso" ? ", or tap <strong>Exit to connect to computer</strong> when it asks" : ""}.
         The drive appears in a few seconds. Eject it to go back to reading.</li>
       ${choice.app === "verso" ? `<li><strong>Set Calibre to send EPUB,</strong> which it does not do for a Kindle by default. With the Kindle connected, click the arrow beside
         <strong>Device</strong>, choose <strong>Configure this device</strong>, tick <strong>EPUB</strong> and move it to the top.</li>` : ""}

@@ -2,7 +2,7 @@
 # Puts Unkindle on a jailbroken Kindle over SSH and controls it.
 #
 #   deploy.sh copy   root@192.168.15.244         install or update Unkindle
-#   deploy.sh app    root@192.168.15.244 verso   download an app from apps.txt, install it and make it the default
+#   deploy.sh app    root@192.168.15.244 kuiwi   download an app from apps.txt, install it and make it the default
 #   deploy.sh start  root@192.168.15.244 [app]   start, or switch to another app
 #   deploy.sh stop   root@192.168.15.244         close the app and bring the stock interface back
 #   deploy.sh autostart root@192.168.15.244      start Unkindle whenever the Kindle starts
@@ -59,7 +59,7 @@ case "$action" in
         unzip -q "$file" "$folder/*" -d downloads/unpacked
         COPYFILE_DISABLE=1 tar -cf - -C downloads/unpacked "$folder" | remote "
             [ -f /mnt/us/unkindle/unkindle.conf ] || { echo 'run deploy.sh copy first' >&2; exit 1; }
-            ! pidof verso reader.lua >/dev/null || { echo 'close the running app first' >&2; exit 1; }
+            ! pidof kuiwi verso reader.lua >/dev/null || { echo 'close the running app first' >&2; exit 1; }
             tar -xf - -C /mnt/us && sed 's/^app *=.*/app = $app/' /mnt/us/unkindle/unkindle.conf >/var/tmp/unkindle.conf &&
                 cat /var/tmp/unkindle.conf >/mnt/us/unkindle/unkindle.conf && rm /var/tmp/unkindle.conf && sync"
         rm -rf downloads/unpacked

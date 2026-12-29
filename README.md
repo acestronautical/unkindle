@@ -40,13 +40,16 @@ a file called `emergency.sh` from the Kindle's drive at each start.
 
 ## Which app?
 
-| | [Verso](https://github.com/ShaderCompilation/Verso) | [KOReader](https://github.com/koreader/koreader) |
-|---|---|---|
-| Good for | A clean, simple reader | Every feature and setting |
-| Opens | EPUB, PDF, FB2, comics | Those, plus MOBI, AZW3, DjVu and more |
+| | [Kuiwi](https://github.com/acestronautical/kuiwi) | [Verso](https://github.com/ShaderCompilation/Verso) | [KOReader](https://github.com/koreader/koreader) |
+|---|---|---|---|
+| Good for | A calm reader made for Unkindle, with a web browser | A clean, simple reader | Every feature and setting |
+| Opens | EPUB, MOBI, AZW3, FB2 | EPUB, PDF, FB2, comics | All of those, plus DjVu and more |
+| Kindles | **Oasis 2 and 3 only, so far** | All below | All below |
+
+The setup page suggests Kuiwi where it works, and Verso elsewhere. Kuiwi is new, and by the same author as Unkindle.
 
 You can switch at any time, or use an app of your own. Books bought from Amazon are usually locked to its software, and
-neither app opens those.
+none of these apps open those.
 
 ## Does it work on my Kindle?
 
@@ -69,6 +72,7 @@ this table grows.
 **With Calibre or by cable:** plug the Kindle in and close the reading app. The drive appears in a few seconds, and Amazon's
 interface stays off. Eject it to go back to reading.
 
+- **In Kuiwi,** tap **Connect** when it asks.
 - **In Verso,** tap **Exit to connect to computer** when it asks, or the arrow icon at the top right of its home screen.
 - **In KOReader,** tap near the top for the menu, open its last tab, then choose Exit.
 
@@ -76,7 +80,8 @@ interface stays off. Eject it to go back to reading.
 the Kindle connected, click the arrow beside **Device**, choose **Configure this device**, tick **EPUB** and move it to the
 top.
 
-**Over Wi-Fi:** both apps can also get books without a cable. Look for Transfer in Verso, and Calibre in either.
+**Over Wi-Fi:** in Kuiwi, download books with the web browser. In Verso, look for Transfer or Calibre, and in KOReader for
+Calibre.
 
 ## Switching back to Amazon's interface
 
@@ -103,7 +108,8 @@ the Kindle's drive and restart. That stops Unkindle from starting, but leaves it
   Amazon's interface.
 - **Starting takes a minute or two**, and so does switching back, because Amazon's interface is slow to load.
 - **Until your app appears, Amazon's software can use Wi-Fi.** Turn on airplane mode before a restart to prevent that.
-- **To join a new Wi-Fi network or pair a Bluetooth remote,** switch back to Amazon's interface for a moment. It remembers them.
+- **To join a new Wi-Fi network,** use Kuiwi's settings. With other apps, and to pair a Bluetooth remote, switch back to
+  Amazon's interface for a moment. It remembers them.
 - **After you switch back,** Amazon's software stays blocked from the internet until the next restart.
 
 ## Settings
@@ -112,12 +118,12 @@ The setup page covers most of these. They are in `unkindle/unkindle.conf` on the
 
 | Setting | Choices |
 |---|---|
-| `app` | `verso`, `koreader`, `custom`, or any file you add to `unkindle/apps/` |
+| `app` | `kuiwi`, `verso`, `koreader`, `custom`, or any file you add to `unkindle/apps/` |
 | `strip` | `light` stops only the interface, `standard` also stops background jobs, `full` also stops what only the interface uses |
 | `keep`, `also_stop` | Exceptions, by job name. `also_stop = btfd` turns off Bluetooth |
 | `network` | `app` lets only your app online, `off` blocks everything and turns Wi-Fi off |
 
-Verso starts with its own setup already done and update checks off. Neither app can update itself under Unkindle, so run
+Verso starts with its own setup already done and update checks off. No app can update itself under Unkindle yet, so run
 the setup page again for a newer version. Your reading data is kept.
 
 If something goes wrong, `unkindle/unkindle.log` and `unkindle/autostart.log` say what happened.
@@ -145,7 +151,7 @@ sh tests/run.sh                       # tests the device scripts, no Kindle need
 
 ```sh
 ./deploy.sh copy   root@192.168.15.244         # install or update Unkindle
-./deploy.sh app    root@192.168.15.244 verso   # install an app and make it the default
+./deploy.sh app    root@192.168.15.244 kuiwi   # install an app and make it the default
 ./deploy.sh start  root@192.168.15.244
 ./deploy.sh stop   root@192.168.15.244
 ./deploy.sh status root@192.168.15.244         # log, firewall and memory

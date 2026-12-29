@@ -67,6 +67,7 @@ fresh() {
     rm -rf "$UNKINDLE_US" "$UNKINDLE_RUN"
     mkdir -p "$UNKINDLE_US/verso"
     cp -R "$here/../device" "$UNKINDLE_US/unkindle"
+    sed 's/^app = .*/app = verso/' "$here/../device/unkindle.conf" >"$UNKINDLE_US/unkindle/unkindle.conf"
     printf '#!/bin/sh\necho kaf-stub >>"$CALLS"\n' >"$UNKINDLE_US/unkindle/kaf-stub"
     printf '#!/bin/sh\necho kaf-stub-soft >>"$CALLS"\n' >"$UNKINDLE_US/unkindle/kaf-stub-soft"
     # No power button to listen to, as on a Kindle where it cannot be read.
