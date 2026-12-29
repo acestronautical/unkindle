@@ -2,8 +2,10 @@
 
 # Unkindle
 
-Turns a jailbroken Kindle into just an e-reader. Unkindle shuts down Amazon's software and starts straight
-into the reading app you choose. Amazon's software is cut off from the internet. On some models, your app can still use it.
+**De-Amazon your Kindle.** Unkindle turns a jailbroken Kindle into just an e-reader. It shuts down Amazon's software and starts
+straight into the open-source reading app you choose: [Kuiwi](https://github.com/acestronautical/kuiwi),
+[KOReader](https://github.com/koreader/koreader), [Verso](https://github.com/ShaderCompilation/Verso) or your own. Amazon's
+software is cut off from the internet. On some models, your app can still use it.
 
 **To switch back to Amazon's interface at any time, press the power button seven times quickly.** Your app returns at the
 next restart. To remove Unkindle completely, see [Uninstalling](#uninstalling).
