@@ -15,7 +15,8 @@ next restart. To remove Unkindle completely, see [Uninstalling](#uninstalling).
 ### [Set up your Kindle →](https://acestronautical.github.io/unkindle/)
 
 It runs in Chrome or Edge on a computer, with nothing to install. The same page uninstalls it. To look around
-first, [try it with a pretend Kindle](https://acestronautical.github.io/unkindle/?demo).
+first, [try it with a pretend Kindle](https://acestronautical.github.io/unkindle/?demo), or
+[try Kuiwi itself in your browser](https://acestronautical.github.io/kuiwi/).
 
 > [!WARNING]
 > **This is experimental and it is your risk.** Changing how a Kindle starts could stop it working. Unkindle changes no

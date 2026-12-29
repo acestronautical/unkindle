@@ -323,6 +323,7 @@ async function choose() {
       ${radio("app", "koreader", "KOReader", "Does nearly everything and has a setting for all of it. Reads almost any format.")}
       ${radio("app", "custom", "Something else", "An app you have already put on the Kindle.")}
     </fieldset>
+    ${kuiwi ? `<p class="soft">Not sure? <a href="https://acestronautical.github.io/kuiwi/" target="_blank" rel="noopener">Try Kuiwi in your browser</a> first.</p>` : ""}
     <div id="books" class="box" role="status" hidden></div>
     <div id="custom" class="box" hidden>
       <label class="field">Name<input type="text" id="name" value="${esc(choice.custom.name)}" placeholder="My app"></label>
