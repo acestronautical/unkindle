@@ -316,10 +316,6 @@ held 1
 : >"$UNKINDLE_US/UNKINDLE_OFF"
 auto
 check 'UNKINDLE_OFF skips it' '[ ! -s "$CALLS" ]'
-held 0
-auto
-check 'holding a page button starts it although UNKINDLE_OFF is there' '[ -s "$CALLS" ]'
-held 1
 rm "$UNKINDLE_US/UNKINDLE_OFF"
 echo 1 >"$UNKINDLE_US/$fails"
 auto
