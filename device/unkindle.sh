@@ -146,6 +146,9 @@ cable_in() {
     return 1
 }
 
+# Whether the app has just left a picture that says all this better. It makes this file to say so.
+drew_it() { [ -e "$RUN/drawn" ]; }
+
 # say LINE LINE: on the screen, for when no app is there to draw.
 say() {
     if command -v eips_v2 >/dev/null 2>&1; then
@@ -170,7 +173,7 @@ share_drive() {
     # The drive cannot be let go while anything is using it, this script included.
     cd /
     sync
-    say "Connecting to your computer." "This takes a few seconds."
+    drew_it || say "Connecting to your computer." "This takes a few seconds."
     log "sharing the drive"
     lipc-set-prop com.lab126.powerd preventScreenSaver 1 2>/dev/null
     killall -CONT volumd 2>/dev/null
@@ -190,7 +193,7 @@ share_drive() {
         waited=$((waited + 1))
     done
     log "the computer has the drive after $waited seconds"
-    say "Connected to your computer." "Eject the Kindle there to go back to reading."
+    drew_it || say "Connected to your computer." "Eject the Kindle there to go back to reading."
     while drive_shared; do sleep 1; done
     waited=0
     while [ ! -d "$APP_DIR" ] && [ "$waited" -lt 60 ]; do
@@ -293,6 +296,7 @@ while [ "$starts" -lt 8 ]; do
     starts=$((starts + 1))
     began=$(date +%s)
     log "starting $APP_NAME"
+    rm -f "$RUN/drawn"
     chpst -u "0:$gid" "$APP_CMD" >>"$APP_LOG" 2>&1 &
     APP_PID=$!
     wait "$APP_PID"
