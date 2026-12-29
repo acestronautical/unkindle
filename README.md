@@ -65,10 +65,15 @@ After you close the app, Amazon's software stays blocked from the network until 
 ```sh
 ./deploy.sh autostart    root@192.168.15.244
 ./deploy.sh no-autostart root@192.168.15.244
+./deploy.sh ssh-on       root@192.168.15.244    # or ssh-off
 ```
 
 This uses the startup file the jailbreak already looks for (`emergency.sh`), so there is still nothing to undo in the
-system. It also makes SSH (USBNetLite) start with the Kindle, because turning it on by hand needs Amazon's search bar.
+system.
+
+**The first time, turn on `ssh-on` as well**, so you can still get in from your computer if something is wrong. Once a
+restart has worked, use `ssh-off`: while SSH is on, a USB cable connects as a network, so Calibre and copying books by
+cable do not work.
 
 - **To skip it once,** hold a page button from the startup screen until the home screen has been up for a few seconds.
 - **To turn it off without SSH,** delete `emergency.sh` from the Kindle's drive, or add an empty file called
@@ -79,8 +84,7 @@ Know before you turn it on:
 
 - Your app appears a minute or two after the Kindle starts, because Amazon's interface loads first. Until then
   Amazon's software can use the network if Wi-Fi is on.
-- With SSH on, a USB cable connects as a network, not as a drive. To copy books by cable, skip Unkindle, then type
-  `;un` in the search bar.
+- To copy books by cable, close your app first. The drive appears once the stock interface is back.
 - Skipping with a page button needs a Kindle that has them.
 
 ## If something goes wrong
