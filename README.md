@@ -96,7 +96,8 @@ This lasts until the next restart. Then your app opens again.
 Amazon's interface loads from nothing, so it takes a minute or two to appear.
 
 **If something is broken, you end up in Amazon's interface.** That happens when the app closes three times in a row as soon
-as it opens. If two starts in a row fail, Unkindle also sits out the next restart, and tries again at the one after.
+as it opens. If three starts in a row fail, Unkindle sits out the next restart, and then tries at every other one. Once a
+start works, it is back to three tries.
 
 ## Uninstalling
 

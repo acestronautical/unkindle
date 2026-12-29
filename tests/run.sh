@@ -255,11 +255,12 @@ fresh 'exit 3'
 held 1
 auto
 auto
-check 'failed starts are counted' '[ "$(cat "$UNKINDLE_US/$fails")" = 2 ]'
 auto
-check 'after two failed starts it stays in the stock interface' '[ ! -s "$CALLS" ]'
+check 'three failed starts are tried and counted' '[ -s "$CALLS" ] && [ "$(cat "$UNKINDLE_US/$fails")" = 3 ]'
 auto
-check 'the restart after that tries again' '[ -s "$CALLS" ] && [ "$(cat "$UNKINDLE_US/$fails")" = 2 ]'
+check 'after three failed starts it stays in the stock interface' '[ ! -s "$CALLS" ]'
+auto
+check 'the restart after that tries again' '[ -s "$CALLS" ] && [ "$(cat "$UNKINDLE_US/$fails")" = 3 ]'
 auto
 check 'if that fails too it stays in the stock interface again' '[ ! -s "$CALLS" ]'
 

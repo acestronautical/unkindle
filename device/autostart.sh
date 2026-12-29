@@ -50,9 +50,10 @@ fi
 
 fails=$(cat "$FAILS" 2>/dev/null)
 case "$fails" in '' | *[!0-9]*) fails=0 ;; esac
-if [ "$fails" -ge 2 ]; then
-    # Only this time, so nothing has to be repaired by hand. If the next start fails too, the one after it is like this again.
-    echo 1 >"$FAILS"
+if [ "$fails" -ge 3 ]; then
+    # Only this time, so nothing has to be repaired by hand. From here every other restart tries again, until one works,
+    # which clears the count.
+    echo 2 >"$FAILS"
     sync
     log "the last starts failed; staying in the stock interface until the next restart, which tries again"
     exit 0
