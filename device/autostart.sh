@@ -3,7 +3,8 @@
 # which the jailbreak's startup job runs. No system files are changed.
 #
 # To stay in the stock interface: hold a page button while the Kindle starts, or put an empty file called
-# UNKINDLE_OFF on the Kindle's drive. To turn this off for good, delete emergency.sh.
+# UNKINDLE_OFF on the Kindle's drive. With that file there, holding a page button starts Unkindle instead. To turn this off
+# for good, delete emergency.sh.
 
 # UNKINDLE_US and UNKINDLE_RUN are for tests.
 US="${UNKINDLE_US:-/mnt/us}"
@@ -31,13 +32,15 @@ if [ -e "$RUN/started-once" ]; then
 fi
 : >"$RUN/started-once"
 
-if [ -e "$US/UNKINDLE_OFF" ]; then
-    log "UNKINDLE_OFF is there; staying in the stock interface"
-    exit 0
-fi
 # From memory, as this storage may not allow running programs.
 cp -f "$HOME_DIR/page-key-held" "$RUN/page-key-held" 2>/dev/null && chmod 755 "$RUN/page-key-held"
-if "$RUN/page-key-held" 2>/dev/null; then
+held=""
+"$RUN/page-key-held" 2>/dev/null && held=yes
+if [ -e "$US/UNKINDLE_OFF" ]; then
+    # Kuiwi looks for these words, to know that this works.
+    [ -n "$held" ] || { log "UNKINDLE_OFF is there; staying in the stock interface"; exit 0; }
+    log "a page button is held; starting although UNKINDLE_OFF is there"
+elif [ -n "$held" ]; then
     log "a page button is held; staying in the stock interface"
     exit 0
 fi
