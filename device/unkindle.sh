@@ -92,6 +92,13 @@ esac
 # Before anything stops, so a failure leaves the stock interface running.
 /bin/sh "$RUN/firewall.sh" on >>"$LOG" 2>&1 || fail "the firewall could not be set up"
 
+# An app may turn Wi-Fi off before it restarts the Kindle, so that Amazon's software cannot use it before this. The file says
+# to turn it on again.
+if [ -e "$HOME_DIR/wifi-was-on" ]; then
+    rm -f "$HOME_DIR/wifi-was-on"
+    lipc-set-prop -i com.lab126.cmd wirelessEnable 1 2>/dev/null
+fi
+
 echo $$ >"$RUN/pid"
 APP_PID=""
 RESCUE_PID=""
