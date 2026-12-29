@@ -5,11 +5,12 @@
 Turns a jailbroken Kindle into just an e-reader. Unkindle shuts down Amazon's software and starts straight
 into the reading app you choose. Your app can use the internet. Amazon's software cannot.
 
-**To get the normal Kindle back at any time, press the power button seven times quickly**.
+**To switch back to Amazon's interface at any time, press the power button seven times quickly.** Your app returns at the
+next restart. To remove Unkindle completely, see [Uninstalling](#uninstalling).
 
 ### [Set up your Kindle →](https://acestronautical.github.io/unkindle/)
 
-It runs in Chrome or Edge on a computer, with nothing to install. The same page takes Unkindle off again. To look around
+It runs in Chrome or Edge on a computer, with nothing to install. The same page uninstalls it. To look around
 first, [try it with a pretend Kindle](https://acestronautical.github.io/unkindle/?demo).
 
 > [!WARNING]
@@ -25,7 +26,7 @@ first, [try it with a pretend Kindle](https://acestronautical.github.io/unkindle
 3. **You read.** Of Amazon's software, only the parts the hardware needs are left: power, screen, USB, Bluetooth and Wi-Fi.
 4. **If your app closes or crashes, it opens again.** Amazon's interface stays off until you ask for it.
 
-Nothing of Amazon's is deleted, which is what makes going back possible. Unkindle gets its turn because the jailbreak runs
+Nothing of Amazon's is deleted, which is what makes uninstalling possible. Unkindle gets its turn because the jailbreak runs
 a file called `emergency.sh` from the Kindle's drive at each start.
 
 ## What you need
@@ -71,26 +72,33 @@ top.
 
 **Over Wi-Fi:** both apps can also get books without a cable. Look for Transfer in Verso, and Calibre in either.
 
-## Going back
+## Switching back to Amazon's interface
+
+This lasts until the next restart. Then your app opens again.
 
 | When | What to do |
 |---|---|
 | **Any time, even if the app is frozen** | **Press the power button seven times quickly** |
 | While the Kindle starts | Hold a page button until the home screen has been up for 15 seconds |
 | Nothing responds | Hold the power button for about 40 seconds to restart |
-| For good | Use **Go back to the normal Kindle** on the [setup page](https://acestronautical.github.io/unkindle/), or delete `emergency.sh` from the Kindle's drive |
 
 Amazon's interface loads from nothing, so it takes a minute or two to appear. If the app closes three times in a row as
-soon as it opens, or two starts in a row fail, Unkindle gives up and leaves you in the normal Kindle.
+soon as it opens, or two starts in a row fail, Unkindle gives up and leaves you in Amazon's interface.
+
+## Uninstalling
+
+Open the [setup page](https://acestronautical.github.io/unkindle/) and choose **Uninstall Unkindle**. Your books stay, and
+after a restart the Kindle runs Amazon's software as it did before. If you cannot use the page, delete `emergency.sh` from
+the Kindle's drive and restart. That stops Unkindle from starting, but leaves its files.
 
 ## Good to know
 
-- **Unplug the Kindle before you restart it.** While a computer has its drive, Unkindle cannot start, and you get the
-  normal Kindle.
-- **Starting takes a minute or two**, and so does going back to the normal Kindle, because Amazon's interface is slow to load.
+- **Unplug the Kindle before you restart it.** While a computer has its drive, Unkindle cannot start, and you get
+  Amazon's interface.
+- **Starting takes a minute or two**, and so does switching back, because Amazon's interface is slow to load.
 - **Until your app appears, Amazon's software can use Wi-Fi.** Turn on airplane mode before a restart to prevent that.
-- **To join a new Wi-Fi network or pair a Bluetooth remote,** go back to the normal Kindle for a moment. It remembers them.
-- **After you go back,** Amazon's software stays blocked from the internet until the next restart.
+- **To join a new Wi-Fi network or pair a Bluetooth remote,** switch back to Amazon's interface for a moment. It remembers them.
+- **After you switch back,** Amazon's software stays blocked from the internet until the next restart.
 
 ## Settings
 
@@ -149,6 +157,7 @@ publishes the setup page.
 
 Unkindle is [MIT licensed](LICENSE). Its firewall and sleep helper started in
 [Folio OS](https://github.com/acestronautical/folio-os), and its list of Kindle models comes from
-[FBInk](https://github.com/NiLuJe/FBInk). Verso and KOReader are separate projects under the AGPL-3.0.
+[FBInk](https://github.com/NiLuJe/FBInk). [Verso](https://github.com/ShaderCompilation/Verso)
+and [KOReader](https://github.com/koreader/koreader) are separate projects under the AGPL-3.0.
 
-Unkindle is not connected to Amazon. Kindle is a trademark of Amazon.
+Unkindle is not affiliated with Amazon. Kindle is a trademark of Amazon.

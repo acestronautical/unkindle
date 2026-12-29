@@ -75,7 +75,8 @@ function start() {
     <h1>Make your Kindle just an e-reader</h1>
     <p>Unkindle shuts down Amazon's software on a jailbroken Kindle and starts straight into the reading app you choose.
       Your app can use the internet. Amazon's software cannot.</p>
-    <p class="box"><strong>To get the normal Kindle back at any time, press the power button seven times quickly</strong>.</p>
+    <p class="box"><strong>To switch back to Amazon's interface at any time, press the power button seven times quickly.</strong>
+      Your app returns at the next restart. To remove Unkindle completely, use <strong>Uninstall Unkindle</strong> below.</p>
     ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kindle inside your browser. Nothing real is changed.</div>` : ""}
     <div class="box warn">
       <p><strong>This is experimental, and it is your risk.</strong> Changing how a Kindle starts could stop it working.
@@ -89,7 +90,7 @@ function start() {
         <li>Unkindle shuts it down, blocks Amazon's software from the internet, and opens your app.</li>
         <li>If you close your app or it crashes, it opens again. Amazon's interface stays off.</li>
       </ol>
-      <p>Nothing of Amazon's is deleted, so you can always go back.</p>
+      <p>Nothing of Amazon's is deleted, so uninstalling Unkindle puts the Kindle back as it was.</p>
     </details>
     <h2>You need</h2>
     <ul>
@@ -109,7 +110,7 @@ function start() {
           <a href="files/by-hand-verso.zip">With Verso</a> · <a href="files/by-hand-koreader.zip">With KOReader</a></p>
       </div>`}
     <label class="check"><input type="checkbox" id="agree"><span>I understand the risk and want to go on</span></label>`,
-  supported ? [["Set up a Kindle", () => connect(), "main"], ["Go back to the normal Kindle", () => connect(true)]] : []);
+  supported ? [["Set up a Kindle", () => connect(), "main"], ["Uninstall Unkindle", () => connect(true)]] : []);
   const button = $(".buttons button");
   if (!button) return;
   button.disabled = true;
@@ -128,11 +129,11 @@ async function pick() {
   await route();
 }
 
-/** `back`: to remove or change Unkindle, not to set it up. */
+/** `back`: to uninstall or change Unkindle, not to set it up. */
 function connect(back = false) {
   show(1, `
-    <h1>Connect your Kindle</h1>
-    ${back ? `<p>This is for a Kindle that already has Unkindle. You can remove it or change its settings on the next screen.</p>` : ""}
+    <h1>${back ? "Uninstall Unkindle" : "Connect your Kindle"}</h1>
+    ${back ? `<p>First, connect the Kindle. Nothing is removed until you confirm on the next screen, where you can also change settings instead.</p>` : ""}
     <ol>
       ${back ? `<li><strong>Leave the reading app open</strong> for now.</li>` : ""}
       <li>Wake the Kindle and plug it into this computer.</li>
@@ -158,7 +159,7 @@ function connect(back = false) {
 function notInstalled() {
   show(1, `
     <h1>Unkindle is not on this Kindle</h1>
-    <p>There is nothing to remove. If it still starts into a reading app, restart it by holding the power button for about 40 seconds.</p>`,
+    <p>There is nothing to uninstall. If it still starts into a reading app, restart it by holding the power button for about 40 seconds.</p>`,
   [["Set up this Kindle", route, "main"], ["Choose another Kindle", () => connect(true)]]);
 }
 
@@ -197,8 +198,9 @@ function beforeCheck() {
   }, "main"]]);
 }
 
+const PLUGGED_IN = " With it plugged in, Unkindle cannot start.";
 const restartSteps = `
-  <li><strong>Eject</strong> the Kindle's drive on your computer, then <strong>unplug the cable</strong>. With it plugged in, Unkindle cannot start.</li>
+  <li><strong>Eject</strong> the Kindle's drive on your computer, then <strong>unplug the cable</strong>.${PLUGGED_IN}</li>
   <li>Hold the power button for about <strong>40 seconds</strong>, until the Kindle restarts. If a menu appears, keep holding.</li>`;
 
 function waitForCheck() {
@@ -271,8 +273,8 @@ function manage() {
   show(3, `
     <h1>Unkindle is on this Kindle</h1>
     <p>It is set up with <strong>${esc(app)}</strong>, and ${on ? "starts with the Kindle" : "does <strong>not</strong> start with the Kindle"}.</p>
-    <h2>Go back to the normal Kindle</h2>
-    <p>This removes Unkindle completely. Your books stay. After the next restart, the Kindle is as it was before.</p>
+    <h2>Uninstall</h2>
+    <p>This removes Unkindle completely and brings back Amazon's software. Your books stay. It takes effect at the next restart.</p>
     <label class="check"><input type="checkbox" id="apps"><span>Also delete Verso and KOReader</span>
       <small>This includes their highlights, notes and reading positions.</small></label>`,
   [["Change or update", () => {
@@ -282,7 +284,7 @@ function manage() {
     if (["app", "off"].includes(s.network)) choice.network = s.network;
     choice.bluetooth = !(s.also_stop || "").split(/\s+/).includes("btfd");
     choose();
-  }], ["Remove Unkindle", async () => {
+  }], ["Uninstall Unkindle", async () => {
     await uninstall(drive, { apps: $("#apps").checked });
     removed();
   }]]);
@@ -290,8 +292,9 @@ function manage() {
 
 function removed() {
   show(5, `
-    <h1>Unkindle is removed</h1>
-    <ol>${restartSteps}<li>The Kindle starts as it used to.</li></ol>`,
+    <h1>Unkindle is uninstalled</h1>
+    <p>Restart the Kindle to finish.</p>
+    <ol>${restartSteps.replace(PLUGGED_IN, "")}<li>The Kindle starts with Amazon's software, as it did before Unkindle.</li></ol>`,
   [["Start again", start]]);
 }
 
@@ -329,11 +332,11 @@ async function choose() {
         ${radio("network", "off", "Off for everything", "Wi-Fi stays off.")}
       </fieldset>
       <label class="check"><input type="checkbox" id="bluetooth"${choice.bluetooth ? " checked" : ""}><span>Keep Bluetooth</span>
-        <small>For page-turn remotes. Pair them in the normal Kindle first.</small></label>
+        <small>For page-turn remotes. Pair them in Amazon's interface first.</small></label>
       <label class="check"><input type="checkbox" id="every"${choice.every ? " checked" : ""}><span>Start every time the Kindle starts</span>
         <small>Untick to try it once, at the next restart only.</small></label>
     </details>
-    <p class="soft">To join a new Wi-Fi network later, go back to the normal Kindle for a moment. Networks you have already joined keep working.</p>`,
+    <p class="soft">To join a new Wi-Fi network later, switch back to Amazon's interface for a moment. Networks you have already joined keep working.</p>`,
   [["Install", async () => {
     for (const name of ["app", "strip", "network"]) choice[name] = $(`[name=${name}]:checked`).value;
     choice.picked = true;
@@ -405,8 +408,8 @@ function done() {
     <p>For complete privacy, turn on airplane mode before you restart. If Wi-Fi is on, Amazon's software can use it until ${esc(name)} appears.</p>
     <div class="box key">
       <h2>Remember this: seven presses</h2>
-      <p>To get the normal Kindle back, press the power button <strong>seven times, quickly</strong>. It works at any time,
-        even if the app is frozen. The home screen takes a minute or two to appear.</p>
+      <p>To switch back to Amazon's interface, press the power button <strong>seven times, quickly</strong>. It works at any time,
+        even if the app is frozen. The home screen takes a minute or two to appear. ${esc(name)} returns at the next restart.</p>
     </div>
     <ul>
       <li><strong>Closing ${esc(name)} opens it again.</strong> Amazon's interface stays off.</li>
@@ -415,7 +418,7 @@ function done() {
       ${choice.app === "verso" ? `<li><strong>Set Calibre to send EPUB,</strong> which it does not do for a Kindle by default. With the Kindle connected, click the arrow beside
         <strong>Device</strong>, choose <strong>Configure this device</strong>, tick <strong>EPUB</strong> and move it to the top.</li>` : ""}
       ${kindle.check?.page_buttons === "no" ? "" : `<li><strong>To skip it while the Kindle starts,</strong> hold a page button until the home screen has been up for 15 seconds.</li>`}
-      <li><strong>To remove it for good,</strong> come back here and choose <strong>Go back to the normal Kindle</strong>.</li>
+      <li><strong>To remove Unkindle completely,</strong> come back here and choose <strong>Uninstall Unkindle</strong>.</li>
     </ul>
     <h2>Did it work?</h2>
     <p>Please tell us either way. It opens a post in our device reports on GitHub, filled in with your model${model ? ` (${esc(model)})` : ""}, for you to read before sending.</p>`,
