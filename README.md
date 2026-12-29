@@ -17,7 +17,7 @@ Unkindle is not connected to Amazon. Kindle is a trademark of Amazon.
 - **Stops background jobs** such as metrics, sync and indexing.
 - **Blocks the network** for everything except your app, or for everything.
 - **Keeps sleep and the power button working** with Amazon's interface gone.
-- **Starts your app**, and brings the normal Kindle interface back when you close it.
+- **Installs and starts your app**, and brings the normal Kindle interface back when you close it.
 
 The kernel, screen drivers, power management and Wi-Fi service are still Amazon's. Its files stay on the
 device, unused.
@@ -32,11 +32,10 @@ You need:
 - **A jailbroken Kindle** with SSH access. Unkindle does not jailbreak anything.
 - **Firmware 5.16.3 or later.** The sleep helper does not run on older firmware.
 - **No device passcode.** Only Amazon's interface can ask for it, so Unkindle refuses to start with one set.
-- **A reading app** already installed: [Verso](https://github.com/ShaderCompilation/Verso) or
-  [KOReader](https://github.com/koreader/koreader).
 - [Zig](https://ziglang.org/download/) 0.13 on your computer, to build the sleep helper.
 
-Back up your books first.
+[Verso](https://github.com/ShaderCompilation/Verso) and [KOReader](https://github.com/koreader/koreader) are
+downloaded for you. Back up your books first.
 
 ## Devices
 
@@ -53,8 +52,8 @@ worked or not. That is how this table grows.
 ```sh
 ./build.sh
 ./deploy.sh copy   root@192.168.15.244
-./deploy.sh start  root@192.168.15.244          # the app set in unkindle.conf
-./deploy.sh start  root@192.168.15.244 koreader # or another one
+./deploy.sh app    root@192.168.15.244 verso    # or koreader: download, install, make it the default
+./deploy.sh start  root@192.168.15.244
 ./deploy.sh stop   root@192.168.15.244
 ```
 
@@ -87,20 +86,14 @@ To run your own app, fill in `unkindle/apps/custom.sh`.
 **KOReader** has a profile, but it has not been tested yet. Its own updater does not work this way; copy new
 releases over by hand.
 
-## Our changes to Verso
-
-`verso/patches` holds small changes on top of an official Verso release. `verso/patch.sh apply` fetches Verso and
-applies them, and `verso/patch.sh apply v0.7.0` moves them to a newer release. Where they are useful to
-everyone, we want to offer them to Verso.
-
 ## Planned
 
-- An installer in the browser: plug in the Kindle, pick an app and settings, done
 - Start at power-on, with a way back to the stock interface
-- MOBI and AZW3 books in Verso
-- A web browser
-- Optional extras: free dictionaries and a public domain book collection
 - Stopping more of Amazon's software
+- An installer in the browser: plug in the Kindle, pick an app and settings, done
+
+Unkindle does three things: install an app, start it, and stop what it does not need. Features inside the
+reading apps belong in those apps.
 
 ## Tests
 
@@ -109,5 +102,4 @@ everyone, we want to offer them to Verso.
 ## Licence
 
 MIT, see [LICENSE](LICENSE). The firewall and sleep helper started in
-[Folio OS](https://github.com/acestronautical/folio-os). The patches in `verso/patches` are under Verso's licence,
-AGPL-3.0-or-later.
+[Folio OS](https://github.com/acestronautical/folio-os). The apps it installs have their own licences.

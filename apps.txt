@@ -1,0 +1,3 @@
+# Apps deploy.sh can install, at versions we have checked: name, folder, SHA-256, download.
+verso verso ba86eec2b2d762aa28b8690516928dd993c2f5000a14979d7f30d44411a5debe https://github.com/ShaderCompilation/Verso/releases/download/v0.6.8/verso-0.6.8.zip
+koreader koreader 3343a916d12f36c01b59df1f65bd83ff5616e6c2a4dfbe919e7fa1400b8b1bbb https://github.com/koreader/koreader/releases/download/v2026.07.1/koreader-kindlehf-v2026.07.1.zip

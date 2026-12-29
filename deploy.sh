@@ -1,7 +1,8 @@
 #!/bin/sh
 # Puts Unkindle on a jailbroken Kindle over SSH and controls it.
 #
-#   deploy.sh copy   root@192.168.15.244         install or update the files
+#   deploy.sh copy   root@192.168.15.244         install or update Unkindle
+#   deploy.sh app    root@192.168.15.244 verso   download an app from apps.txt, install it and make it the default
 #   deploy.sh start  root@192.168.15.244 [app]   start, or switch to another app
 #   deploy.sh stop   root@192.168.15.244         close the app and bring the stock interface back
 #   deploy.sh status root@192.168.15.244         show the log, firewall and memory
@@ -10,7 +11,7 @@
 set -eu
 cd "$(dirname "$0")"
 
-usage() { sed -n '4,7s/^# *//p' "$0" >&2; exit 2; }
+usage() { sed -n '4,8s/^# *//p' "$0" >&2; exit 2; }
 [ $# -ge 2 ] || usage
 action=$1 dest=$2 app=${3:-}
 case "$app" in *[!A-Za-z0-9_-]*) usage ;; esac
@@ -35,6 +36,30 @@ case "$action" in
             [ ! -f /var/tmp/unkindle.conf.keep ] || cat /var/tmp/unkindle.conf.keep >unkindle/unkindle.conf
             rm -f /var/tmp/unkindle.conf.keep
             sync'
+        ;;
+    app)
+        entry=$(grep "^$app " apps.txt) || { echo "apps.txt has no app called '$app'" >&2; exit 1; }
+        # shellcheck disable=SC2086
+        set -- $entry
+        folder=$2 sum=$3 url=$4
+        mkdir -p downloads
+        file="downloads/${url##*/}"
+        [ -f "$file" ] || { curl -fL --progress-bar -o "$file.part" "$url" && mv "$file.part" "$file"; }
+        if [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" != "$sum" ]; then
+            rm -f "$file"
+            echo "the download does not match its checksum, so it was deleted" >&2
+            exit 1
+        fi
+        rm -rf downloads/unpacked
+        # Only the app's own folder: Unkindle starts it, so its library icons and menus are not needed.
+        unzip -q "$file" "$folder/*" -d downloads/unpacked
+        COPYFILE_DISABLE=1 tar -cf - -C downloads/unpacked "$folder" | remote "
+            [ -f /mnt/us/unkindle/unkindle.conf ] || { echo 'run deploy.sh copy first' >&2; exit 1; }
+            ! pidof verso reader.lua >/dev/null || { echo 'close the running app first' >&2; exit 1; }
+            tar -xf - -C /mnt/us && sed 's/^app *=.*/app = $app/' /mnt/us/unkindle/unkindle.conf >/var/tmp/unkindle.conf &&
+                cat /var/tmp/unkindle.conf >/mnt/us/unkindle/unkindle.conf && rm /var/tmp/unkindle.conf && sync"
+        rm -rf downloads/unpacked
+        echo "$app is installed and is now the default"
         ;;
     start)
         remote "$stop_running
