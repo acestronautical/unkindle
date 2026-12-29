@@ -170,8 +170,19 @@ drive_shared() {
     [ -n "$state" ] && [ "$state" != 0 ]
 }
 
-# What the kernel says about USB. "configured" is a computer that has answered. Nothing where it does not say.
-usb_state() { cat "${UNKINDLE_UDC:-/sys/class/udc}"/*/state 2>/dev/null | head -n 1; }
+# What the kernel says about USB: a state and a speed. Nothing where it does not say.
+usb_state() { cat "${UNKINDLE_UDC:-/sys/class/udc}"/*/state "${UNKINDLE_UDC:-/sys/class/udc}"/*/current_speed 2>/dev/null | tr '\n' ' '; }
+
+# Whether that means a computer has answered. Some Kindles only have a number for the state, but the speed is agreed on with
+# a computer, and "UNKNOWN" without one.
+is_answer() {
+    case "$1" in
+        "" | configured*) return 0 ;;
+        *UNKNOWN*) return 1 ;;
+        *-speed* | [1-9]*) return 0 ;;
+    esac
+    return 1
+}
 
 # Lets the computer have the drive, and returns once it has given it back. Returns 1 if nothing took it, as with a
 # charger. volumd does the work, and needs none of the stock interface.
@@ -200,22 +211,23 @@ share_drive() {
     lipc-set-prop com.lab126.powerd preventScreenSaver 1 2>/dev/null
     killall -CONT volumd 2>/dev/null
     waited=0
+    began=$(date +%s)
     while ! drive_shared; do
-        if [ "$waited" -ge 30 ] || ! cable_in; then
-            log "no computer took the drive within $waited seconds"
+        if [ "$waited" -ge 40 ] || ! cable_in; then
+            log "no computer took the drive within $(($(date +%s) - began)) seconds"
             killall -STOP volumd 2>/dev/null
             usb_page_on
             lipc-set-prop com.lab126.powerd preventScreenSaver 0 2>/dev/null
             return 1
         fi
+        # Sent when the cable went in, which it mostly misses while paused. Once more later, in case this was too early.
+        case "$waited" in 0 | 8) lipc-send-event com.lab126.hal usbConfigured 2>/dev/null ;; esac
         # It waits for this from the stock interface.
         lipc-set-prop com.lab126.volumd userstoreReadyToUnMount 1 2>/dev/null
-        # Sent when the cable went in, which it may have missed while paused.
-        [ "$waited" -eq 5 ] && lipc-send-event com.lab126.hal usbConfigured 2>/dev/null
-        sleep 1
+        sleep 0.3 2>/dev/null || sleep 1
         waited=$((waited + 1))
     done
-    log "volumd shares the drive after $waited seconds"
+    log "volumd shares the drive after $(($(date +%s) - began)) seconds and $waited tries"
     unplugged=0
     answered=""
     usb=none
@@ -224,12 +236,11 @@ share_drive() {
         now=$(usb_state)
         [ "$now" = "$usb" ] || log "USB is ${now:-not known}"
         usb=$now
-        case "$answered$usb" in "" | configured)
+        if [ -z "$answered" ] && is_answer "$usb"; then
             answered=yes
             log "the computer has the drive"
             "$RUN/show-picture" "$RUN/connected" 2>/dev/null || drew_it || say "Connected to your computer." "Eject the Kindle there to go back to reading."
-            ;;
-        esac
+        fi
         # Without an answer, volumd never hears of the end either.
         if cable_in; then unplugged=0; else unplugged=$((unplugged + 1)); fi
         case "$unplugged" in

@@ -181,13 +181,14 @@ check 'an app can draw what is shown while a computer has the drive' \
 
 export UNKINDLE_UDC="$tmp/udc"
 mkdir -p "$UNKINDLE_UDC/usb"
-for state in powered configured; do
+for state in 'powered' 'configured' '1 UNKNOWN' '1 high-speed' '1'; do
     fresh '[ -e "$CALLS.drive" ] && exit 5; : >"$UNKINDLE_RUN/drawn"; echo picture >"$UNKINDLE_RUN/connected"; exit 0'
     printf '#!/bin/sh\necho show-picture >>"$CALLS"\n' >"$UNKINDLE_US/unkindle/show-picture"
     rm -f "$CALLS.drive"
-    echo "$state" >"$UNKINDLE_UDC/usb/state"
+    echo "${state%% *}" >"$UNKINDLE_UDC/usb/state"
+    case "$state" in *" "*) echo "${state#* }" >"$UNKINDLE_UDC/usb/current_speed" ;; *) rm -f "$UNKINDLE_UDC/usb/current_speed" ;; esac
     DRIVE=taken launch
-    [ "$state" = configured ] && wanted=1 || wanted=0
+    case "$state" in powered | *UNKNOWN) wanted=0 ;; *) wanted=1 ;; esac
     check "with USB $state, it says connected $wanted times" '[ "$(grep -c "^show-picture" "$CALLS")" = "$wanted" ]'
 done
 rm -rf "$UNKINDLE_UDC"
