@@ -5,7 +5,7 @@
 Turns a jailbroken Kindle into just an e-reader. Unkindle shuts down Amazon's software and starts straight
 into the reading app you choose. Your app can use the internet. Amazon's software cannot.
 
-**To get the normal Kindle back at any time, press the power button five times,** about once a second.
+**To get the normal Kindle back at any time, press the power button seven times quickly**.
 
 ### [Set up your Kindle →](https://acestronautical.github.io/unkindle/)
 
@@ -61,7 +61,7 @@ this table grows.
 
 | When | What to do |
 |---|---|
-| **Any time, even if the app is frozen** | **Press the power button five times, about once a second** |
+| **Any time, even if the app is frozen** | **Press the power button seven times quickly** |
 | To copy books by cable or use Calibre | Plug the Kindle in, then close the app. In Verso, tap the arrow icon at the top right of its home screen. In KOReader, tap near the top for the menu, open its last tab, then choose Exit |
 | While the Kindle starts | Hold a page button until the home screen has been up for 15 seconds |
 | Nothing responds | Hold the power button for about 40 seconds to restart |
@@ -98,7 +98,7 @@ If something goes wrong, `unkindle/unkindle.log` and `unkindle/autostart.log` sa
 ## Planned
 
 - Installing from the Kindle itself, without a computer
-- Blocking Amazon's software from the first second
+- Copying books by cable without loading Amazon's interface
 - Stopping more of it
 
 Unkindle installs an app, starts it, and stops what it does not need. Features inside the reading apps belong in those

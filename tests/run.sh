@@ -59,6 +59,8 @@ fresh() {
     mkdir -p "$UNKINDLE_US/verso"
     cp -R "$here/../device" "$UNKINDLE_US/unkindle"
     printf '#!/bin/sh\nexit 0\n' >"$UNKINDLE_US/unkindle/kaf-stub"
+    # No power button to listen to, as on a Kindle where it cannot be read.
+    printf '#!/bin/sh\nexit 1\n' >"$UNKINDLE_US/unkindle/power-presses"
     printf '#!/bin/sh\n%s\n' "${1:-exit 0}" >"$UNKINDLE_US/verso/verso"
     chmod +x "$UNKINDLE_US/verso/verso"
 }
@@ -160,15 +162,22 @@ check 'a low battery is refused' '[ $code -ne 0 ] && [ ! -s "$CALLS" ]'
 unset BATTERY
 
 fresh 'trap "" TERM; i=0; while [ $i -lt 100 ]; do /bin/sleep 0.1; i=$((i + 1)); done'
-export PRESSES=5
+export PRESSES=7
 launch
-check 'five quick power presses rescue a frozen app' \
-    'grep -q "^start lab126_gui" "$CALLS" && grep -q "five quick" "$UNKINDLE_US/unkindle/unkindle.log"'
+check 'seven quick power presses rescue a frozen app' \
+    'grep -q "^start lab126_gui" "$CALLS" && grep -q "seven quick" "$UNKINDLE_US/unkindle/unkindle.log"'
+
+fresh 'trap "" TERM; i=0; while [ $i -lt 100 ]; do /bin/sleep 0.1; i=$((i + 1)); done'
+printf '#!/bin/sh\nexec /bin/sleep 1\n' >"$UNKINDLE_US/unkindle/power-presses"
+export PRESSES=0
+launch
+check 'the button itself rescues a frozen app' \
+    'grep -q "^start lab126_gui" "$CALLS" && grep -q "seven presses" "$UNKINDLE_US/unkindle/unkindle.log"'
 
 fresh '/bin/sleep 2'
-export PRESSES=4
+export PRESSES=6
 launch
-check 'four presses do not' '[ $code -eq 0 ] && ! grep -q "five quick" "$UNKINDLE_US/unkindle/unkindle.log"'
+check 'six presses do not' '[ $code -eq 0 ] && ! grep -q "seven quick" "$UNKINDLE_US/unkindle/unkindle.log"'
 
 unset PRESSES
 # As after a restart, which empties the folder in memory.

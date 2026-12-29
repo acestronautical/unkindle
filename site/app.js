@@ -75,7 +75,7 @@ function start() {
     <h1>Make your Kindle just an e-reader</h1>
     <p>Unkindle shuts down Amazon's software on a jailbroken Kindle and starts straight into the reading app you choose.
       Your app can use the internet. Amazon's software cannot.</p>
-    <p class="box"><strong>To get the normal Kindle back at any time, press the power button five times,</strong> about once a second.</p>
+    <p class="box"><strong>To get the normal Kindle back at any time, press the power button seven times quickly</strong>.</p>
     ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kindle inside your browser. Nothing real is changed.</div>` : ""}
     <div class="box warn">
       <p><strong>This is experimental, and it is your risk.</strong> Changing how a Kindle starts could stop it working.
@@ -134,7 +134,7 @@ function connect(back = false) {
     <h1>Connect your Kindle</h1>
     ${back ? `<p>This is for a Kindle that already has Unkindle. You can remove it or change its settings on the next screen.</p>` : ""}
     <ol>
-      ${back ? `<li><strong>Press the power button five times,</strong> about once a second, and wait a minute or two for the normal home screen.</li>` : ""}
+      ${back ? `<li><strong>Press the power button seven times quickly</strong>, and wait a minute or two for the normal home screen.</li>` : ""}
       <li>Wake the Kindle and plug it into this computer.</li>
       <li>Wait until it appears as a drive called <strong>Kindle</strong>.</li>
       <li>Click the button, choose that drive, and allow this page to change it.</li>
@@ -254,7 +254,7 @@ function results() {
       <li><span>✓</span><span>Amazon's software can be stopped and blocked</span></li>
       <li><span>${check.page_buttons === "yes" ? "✓" : "–"}</span><span>${check.page_buttons === "yes"
         ? "It has page buttons, so you can hold one to skip Unkindle while it starts"
-        : "No page buttons found, so you cannot skip Unkindle while it starts. Pressing the power button five times still works"}</span></li>
+        : "No page buttons found, so you cannot skip Unkindle while it starts. Pressing the power button seven times still works"}</span></li>
     </ul>
     ${tested ? "" : `<div class="box warn"><p><strong>You would be one of the first to try this model.</strong> The checks passed,
       but nobody has told us it works yet.</p></div>`}
@@ -402,8 +402,8 @@ function done() {
     </ol>
     <p>For complete privacy, turn on airplane mode before you restart. If Wi-Fi is on, Amazon's software can use it until ${esc(name)} appears.</p>
     <div class="box key">
-      <h2>Remember this: five presses</h2>
-      <p>To get the normal Kindle back, press the power button <strong>five times, about once a second</strong>. It works at any time,
+      <h2>Remember this: seven presses</h2>
+      <p>To get the normal Kindle back, press the power button <strong>seven times, quickly</strong>. It works at any time,
         even if the app is frozen. The home screen takes a minute or two to appear.</p>
     </div>
     <ul>

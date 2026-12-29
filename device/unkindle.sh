@@ -4,7 +4,7 @@
 #   unkindle.sh [app]   run apps/<app>.sh, or the app set in unkindle.conf
 #
 # Nothing here outlives a restart. When the app closes or crashes, it starts again. These bring the stock interface
-# back: closing the app with a USB cable plugged in, five presses of the power button, and three crashes in a row.
+# back: closing the app with a USB cable plugged in, seven presses of the power button, and three crashes in a row.
 # Amazon's software stays blocked from the network until the next restart.
 
 # UNKINDLE_US, UNKINDLE_RUN, UNKINDLE_PASSCODE and UNKINDLE_SUPPLY are for tests.
@@ -33,8 +33,8 @@ NEVER_STOP="x powerd lipcd dbus lab126 system volumd sshd usbnetd usbnetlite usb
 # USB can take /mnt/us away, so run from memory.
 if [ "$(dirname "$0")" != "$RUN" ]; then
     mkdir -p "$RUN" || exit 1
-    cp -f "$HOME_DIR/unkindle.sh" "$HOME_DIR/firewall.sh" "$HOME_DIR/kaf-stub" "$RUN/" || exit 1
-    chmod 755 "$RUN/unkindle.sh" "$RUN/firewall.sh" "$RUN/kaf-stub"
+    cp -f "$HOME_DIR/unkindle.sh" "$HOME_DIR/firewall.sh" "$HOME_DIR/kaf-stub" "$HOME_DIR/power-presses" "$RUN/" || exit 1
+    chmod 755 "$RUN/unkindle.sh" "$RUN/firewall.sh" "$RUN/kaf-stub" "$RUN/power-presses"
     exec "$RUN/unkindle.sh" "$@"
 fi
 
@@ -91,8 +91,21 @@ RESCUE_PID=""
 NO_PROBE_MADE=""
 FL_AUTO=""
 
-# Each press of the power button puts the Kindle to sleep or wakes it, and powerd reports both without the
-# app's help. Five of those within 15 seconds is not something reading does.
+# Listens to the button itself, so it counts presses that come too fast for powerd to act on.
+rescue_by_button() {
+    trap - EXIT INT TERM HUP
+    "$RUN/power-presses" &
+    echo $! >"$RUN/button.pid"
+    if wait $!; then
+        log "seven presses of the power button: going back to the stock interface"
+        kill -TERM $$
+    else
+        rescue
+    fi
+}
+
+# Only for a Kindle whose button cannot be read, as opening and closing a cover counts here too. Each press of the power button puts the Kindle to sleep or wakes it, and powerd reports both without the
+# app's help. Seven of those within 20 seconds is not something reading does.
 rescue() {
     trap - EXIT INT TERM HUP
     rm -f "$RUN/power"
@@ -106,16 +119,16 @@ rescue() {
         now=$(date +%s)
         recent="" count=1
         for t in $times; do
-            [ $((now - t)) -le 15 ] && recent="$recent $t" && count=$((count + 1))
+            [ $((now - t)) -le 20 ] && recent="$recent $t" && count=$((count + 1))
         done
         times="$recent $now"
-        if [ "$count" -ge 5 ]; then
-            log "five quick presses of the power button: going back to the stock interface"
+        if [ "$count" -ge 7 ]; then
+            log "seven quick presses of the power button: going back to the stock interface"
             kill -TERM $$
             break
         fi
     done <"$RUN/power"
-    [ "$count" -ge 5 ] || log "the power button rescue has stopped working"
+    [ "$count" -ge 7 ] || log "the power button rescue has stopped working"
 }
 
 # A computer cannot be told from a charger on every Kindle, so either counts.
@@ -151,6 +164,7 @@ restore() {
     fi
     [ -n "$RESCUE_PID" ] && kill "$RESCUE_PID" 2>/dev/null
     [ -f "$RUN/rescue.pid" ] && kill "$(cat "$RUN/rescue.pid")" 2>/dev/null
+    [ -f "$RUN/button.pid" ] && kill "$(cat "$RUN/button.pid")" 2>/dev/null
     say_going_back
     [ -n "$NO_PROBE_MADE" ] && rm -f "$US/WIFI_NO_NET_PROBE"
     log "starting the stock interface"
@@ -194,7 +208,7 @@ case "$(setting strip)" in
     *) SERVICES="$SERVICES $INTERFACE_SERVICES" ;;
 esac
 
-rescue &
+rescue_by_button &
 RESCUE_PID=$!
 
 keep=" $NEVER_STOP $(setting keep) "

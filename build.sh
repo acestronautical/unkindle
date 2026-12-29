@@ -15,4 +15,5 @@ cp -R device dist/unkindle
 "$zig" cc -target arm-linux-gnueabihf.2.17 -O2 -s -fno-stack-protector -D_start=main -Wno-main-return-type \
     -Wl,-z,lazy src/kaf-stub.c -Lbuild -llipc -o dist/unkindle/kaf-stub
 "$zig" cc -target arm-linux-musleabihf -static -O2 -s src/page-key-held.c -o dist/unkindle/page-key-held
+"$zig" cc -target arm-linux-musleabihf -static -O2 -s src/power-presses.c -o dist/unkindle/power-presses
 echo "Built dist/unkindle"
