@@ -4,9 +4,9 @@ import { crc32 } from "./zip.js";
 
 export const MIN_FIRMWARE = "5.16.3";
 export const APPS = {
-  verso: { name: "Verso", folder: "verso", reads: ["epub", "fb2", "pdf", "cbz", "cbt", "md"] },
+  verso: { name: "Verso", folder: "verso", close: "tap the arrow icon at the top right of its home screen", reads: ["epub", "fb2", "pdf", "cbz", "cbt", "md"] },
   koreader: {
-    name: "KOReader", folder: "koreader",
+    name: "KOReader", folder: "koreader", close: "tap near the top of the screen for the menu, open its last tab, then choose Exit",
     reads: ["epub", "fb2", "pdf", "cbz", "cbt", "md", "mobi", "azw", "azw3", "prc", "djvu", "docx", "rtf"],
   },
 };

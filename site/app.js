@@ -123,7 +123,8 @@ function connect(back = false) {
     <h1>Connect your Kindle</h1>
     ${back ? `<p>This is for a Kindle that already has Unkindle. You can remove it or change its settings on the next screen.</p>` : ""}
     <ol>
-      ${back ? "<li><strong>Close the reading app</strong>, or press the power button five times quickly, and wait for the normal home screen.</li>" : ""}
+      ${back ? `<li><strong>Close the reading app</strong> and wait for the normal home screen. Pressing the power button five times quickly always works.
+        In Verso, ${APPS.verso.close}. In KOReader, ${APPS.koreader.close}.</li>` : ""}
       <li>Wake the Kindle and plug it into this computer.</li>
       <li>Wait until it appears as a drive called <strong>Kindle</strong>.</li>
       <li>Click the button, choose that drive, and allow this page to change it.</li>
@@ -393,7 +394,8 @@ function done() {
     <div class="box">
       <h2 style="margin-top:0">Getting back to the normal Kindle</h2>
       <ul>
-        <li><strong>At any time:</strong> close ${esc(name)}, or press the power button five times quickly. This works even if it is frozen.</li>
+        <li><strong>To close ${esc(name)}:</strong> ${APPS[choice.app] ? APPS[choice.app].close : "use its own way out"}.</li>
+        <li><strong>If it is frozen, or you cannot find that:</strong> press the power button five times quickly.</li>
         ${kindle.check?.page_buttons === "no" ? "" : `<li><strong>While it starts:</strong> hold a page button from the startup picture until the home screen has been up for 15 seconds.</li>`}
         <li><strong>For good:</strong> come back to this page and choose <strong>Go back to the normal Kindle</strong>. Or delete <code>emergency.sh</code> from the drive.</li>
       </ul>

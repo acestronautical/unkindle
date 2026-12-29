@@ -47,7 +47,7 @@ this table grows.
 
 | When | What to do |
 |---|---|
-| For now | Close the reading app |
+| For now | Close the reading app. In Verso, tap the arrow icon at the top right of its home screen. In KOReader, tap near the top for the menu, open its last tab, then choose Exit |
 | The app is frozen | Press the power button five times quickly |
 | While the Kindle starts | Hold a page button until the home screen has been up for 15 seconds |
 | Nothing responds | Hold the power button for about 40 seconds to restart |
