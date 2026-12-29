@@ -1,0 +1,187 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: acestronautical <18414941+acestronautical@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 18:37:55 -0800
+Subject: [PATCH 2/2] Add a Top menu tap layout, as on Kindles
+
+---
+ crates/verso/locales/en.ftl                  |  2 +
+ crates/verso/src/reader/mod.rs               | 42 +++++++++++++++-----
+ crates/verso/src/screens/settings/layout.rs  |  4 +-
+ crates/verso/src/screens/settings/reading.rs |  6 ++-
+ crates/verso/src/screens/setup.rs            |  2 +-
+ 5 files changed, 41 insertions(+), 15 deletions(-)
+
+diff --git a/crates/verso/locales/en.ftl b/crates/verso/locales/en.ftl
+index c5a811da..19819657 100644
+--- a/crates/verso/locales/en.ftl
++++ b/crates/verso/locales/en.ftl
+@@ -1323,9 +1323,11 @@ page-layout-none = No bars
+ zones-standard = Standard
+ zones-left-handed = Left-handed
+ zones-halves = Halves
++zones-top-menu = Top menu
+ zones-standard-note = Tap the left side to go back and anywhere else to go forward.
+ zones-left-handed-note = Tap the right side to go back and anywhere else to go forward.
+ zones-halves-note = Tap the left half to go back and the right half to go forward.
++zones-top-menu-note = Tap the top for the Reader Menu, the left side to go back and anywhere else to go forward. Swiping left or right also turns pages.
+ zones-swipe-tail = Swiping left or right also turns pages. Tap the middle for the Reader Menu.
+ zones-rtl-turned-off = RTL page turns off
+ zones-summary-corner = corner tap to bookmark off
+diff --git a/crates/verso/src/reader/mod.rs b/crates/verso/src/reader/mod.rs
+index 078b83ce..14d2ad7a 100644
+--- a/crates/verso/src/reader/mod.rs
++++ b/crates/verso/src/reader/mod.rs
+@@ -71,7 +71,8 @@ pub fn bookmark_mark(screen: Rect, side: i32, mm: impl Fn(f32) -> i32) -> Rect {
+     let x = if side >= mm(5.0) { screen.right() - side / 2 - w / 2 } else { screen.right() - mm(1.5) - w };
+     Rect::new(x, screen.y, w, h)
+ }
+-/// Where taps turn pages. Every layout keeps the centre box for the menu.
++/// Where taps turn pages. The menu opens from the centre box, or from the
++/// top strip in `TopMenu`.
+ /// The sides below are for left-to-right books; `back` mirrors them for
+ /// right-to-left ones.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+@@ -84,19 +85,25 @@ pub enum TapZones {
+     Mirrored,
+     /// The left half goes back, the right half forward.
+     Halves,
++    /// Like Kindles: the top opens the menu, the left 30% goes back and the
++    /// rest, the middle included, goes forward.
++    TopMenu,
+ }
+ impl TapZones {
+-    pub const ALL: [TapZones; 3] = [TapZones::Standard, TapZones::Mirrored, TapZones::Halves];
+-    /// The menu box in the middle of `screen`.
+-    pub fn menu(screen: Rect) -> Rect {
++    pub const ALL: [TapZones; 4] = [TapZones::Standard, TapZones::Mirrored, TapZones::Halves, TapZones::TopMenu];
++    /// The part of `screen` that opens the menu.
++    pub fn menu(self, screen: Rect) -> Rect {
++        if self == TapZones::TopMenu {
++            return Rect { h: screen.h * 3 / 20, ..screen };
++        }
+         Rect::new(screen.x + screen.w * 3 / 10, screen.y + screen.h * 3 / 10, screen.w * 4 / 10, screen.h * 4 / 10)
+     }
+     /// The area that goes back (forward is everything else outside the menu).
+     /// When `rtl` is true, horizontal zones mirror so forward is on the left.
+     pub fn back(self, screen: Rect, rtl: bool) -> Rect {
+         match (self, rtl) {
+-            (TapZones::Standard, false) | (TapZones::Mirrored, true) => screen.split_left(screen.w * 3 / 10).0,
+-            (TapZones::Mirrored, false) | (TapZones::Standard, true) => screen.split_right(screen.w * 3 / 10).0,
++            (TapZones::Standard | TapZones::TopMenu, false) | (TapZones::Mirrored, true) => screen.split_left(screen.w * 3 / 10).0,
++            (TapZones::Mirrored, false) | (TapZones::Standard | TapZones::TopMenu, true) => screen.split_right(screen.w * 3 / 10).0,
+             (TapZones::Halves, false) => screen.split_left(screen.w / 2).0,
+             (TapZones::Halves, true) => screen.split_right(screen.w / 2).0,
+         }
+@@ -107,7 +114,7 @@ impl TapZones {
+ pub fn tap_zone(screen: Rect, p: Point, zones: TapZones, corner: Option<i32>, rtl: bool) -> Zone {
+     if corner.is_some_and(|size| bookmark_corner(screen, size).contains(p)) {
+         Zone::Bookmark
+-    } else if TapZones::menu(screen).contains(p) {
++    } else if zones.menu(screen).contains(p) {
+         Zone::Menu
+     } else if zones.back(screen, rtl).contains(p) {
+         Zone::Back
+@@ -626,10 +633,25 @@ mod tests {
+         assert_eq!(tap_zone(s, Point::new(500, 50), z, None, false), Zone::Forward);
+         assert_eq!(tap_zone(s, Point::new(990, 700), z, None, false), Zone::Forward);
+     }
++    const CENTRE_MENU: [TapZones; 3] = [TapZones::Standard, TapZones::Mirrored, TapZones::Halves];
++    #[test]
++    fn top_menu_opens_from_the_top_and_turns_pages_from_the_middle() {
++        let s = Rect::new(0, 0, 1000, 1400);
++        let z = TapZones::TopMenu;
++        for rtl in [false, true] {
++            assert_eq!(tap_zone(s, Point::new(100, 100), z, Some(140), rtl), Zone::Menu);
++            assert_eq!(tap_zone(s, Point::new(500, 209), z, Some(140), rtl), Zone::Menu);
++            assert_eq!(tap_zone(s, Point::new(500, 211), z, Some(140), rtl), Zone::Forward);
++            assert_eq!(tap_zone(s, Point::new(500, 700), z, Some(140), rtl), Zone::Forward);
++            assert_eq!(tap_zone(s, Point::new(950, 50), z, Some(140), rtl), Zone::Bookmark);
++        }
++        assert_eq!(tap_zone(s, Point::new(200, 700), z, None, false), Zone::Back);
++        assert_eq!(tap_zone(s, Point::new(800, 700), z, None, true), Zone::Back);
++    }
+     #[test]
+     fn mirrored_and_halves_keep_the_menu_in_the_middle() {
+         let s = Rect::new(0, 0, 1000, 1400);
+-        for z in TapZones::ALL {
++        for z in CENTRE_MENU {
+             assert_eq!(tap_zone(s, Point::new(500, 700), z, None, false), Zone::Menu, "{z:?}");
+         }
+         let m = TapZones::Mirrored;
+@@ -644,7 +666,7 @@ mod tests {
+     #[test]
+     fn rtl_mirrors_tap_zones_while_keeping_menu_and_bookmark_corner() {
+         let s = Rect::new(0, 0, 1000, 1400);
+-        for z in TapZones::ALL {
++        for z in CENTRE_MENU {
+             assert_eq!(tap_zone(s, Point::new(500, 700), z, None, true), Zone::Menu, "{z:?}");
+             assert_eq!(tap_zone(s, Point::new(950, 50), z, Some(140), true), Zone::Bookmark, "{z:?}");
+         }
+@@ -663,7 +685,7 @@ mod tests {
+     #[test]
+     fn the_bookmark_corner_takes_the_top_right_square_of_either_page_turn_zone() {
+         let s = Rect::new(0, 0, 1000, 1400);
+-        for z in TapZones::ALL {
++        for z in CENTRE_MENU {
+             assert_eq!(tap_zone(s, Point::new(950, 50), z, Some(140), false), Zone::Bookmark, "{z:?}");
+             assert_eq!(
+                 tap_zone(s, Point::new(950, 50), z, None, false),
+diff --git a/crates/verso/src/screens/settings/layout.rs b/crates/verso/src/screens/settings/layout.rs
+index af63dcbd..b36e39cf 100644
+--- a/crates/verso/src/screens/settings/layout.rs
++++ b/crates/verso/src/screens/settings/layout.rs
+@@ -309,7 +309,7 @@ pub(in crate::screens) fn switch_row(
+     top + note_h + t.mm(SECTION_GAP_MM)
+ }
+ 
+-/// A miniature page: the back zone shaded, the menu box outlined, and the
++/// A miniature page: the back zone shaded, the menu area outlined, and the
+ /// bookmark corner (`corner` pixels a side, when on) outlined with a ribbon.
+ /// `tried`, the zone last tapped on it (setup), is drawn black.
+ pub(in crate::screens) fn draw_zones(
+@@ -323,7 +323,7 @@ pub(in crate::screens) fn draw_zones(
+     // Zones inside the outline, so the shading keeps its rounded corners.
+     let inner = page.inset(t.border);
+     let back = zones.back(inner, false);
+-    let menu = TapZones::menu(page);
++    let menu = zones.menu(page);
+     let ink = |zone: Zone| if tried == Some(zone) { PAPER } else { INK };
+     let page_fill = if tried == Some(Zone::Forward) { INK_FILL } else { PAPER };
+     let back_fill = if tried == Some(Zone::Back) { INK_FILL } else { FILL_ZONE };
+diff --git a/crates/verso/src/screens/settings/reading.rs b/crates/verso/src/screens/settings/reading.rs
+index 31fd1e05..1aded16d 100644
+--- a/crates/verso/src/screens/settings/reading.rs
++++ b/crates/verso/src/screens/settings/reading.rs
+@@ -21,8 +21,8 @@ use std::time::Instant;
+ use super::model::{Page, Row, RowEvent, RowId, Section};
+ use super::{Env, PageId, PendingSave, draw_zones, join, save};
+ 
+-fn zone_names(l10n: L10n) -> [Cow<'static, str>; 3] {
+-    [l10n.t("zones-standard"), l10n.t("zones-left-handed"), l10n.t("zones-halves")]
++fn zone_names(l10n: L10n) -> [Cow<'static, str>; 4] {
++    [l10n.t("zones-standard"), l10n.t("zones-left-handed"), l10n.t("zones-halves"), l10n.t("zones-top-menu")]
+ }
+ fn page_number_names(l10n: L10n) -> [Cow<'static, str>; 2] {
+     [l10n.t("pages-screen"), l10n.t("pages-book")]
+@@ -38,6 +38,8 @@ fn zones_note(zones: TapZones, l10n: L10n) -> String {
+         TapZones::Standard => "zones-standard-note",
+         TapZones::Mirrored => "zones-left-handed-note",
+         TapZones::Halves => "zones-halves-note",
++        // Its menu isn't in the middle, so it has a note of its own.
++        TapZones::TopMenu => return l10n.t("zones-top-menu-note").into_owned(),
+     };
+     let note = l10n.t(key);
+     let tail = l10n.t("zones-swipe-tail");
+diff --git a/crates/verso/src/screens/setup.rs b/crates/verso/src/screens/setup.rs
+index 1088e85d..b766c463 100644
+--- a/crates/verso/src/screens/setup.rs
++++ b/crates/verso/src/screens/setup.rs
+@@ -295,7 +295,7 @@ impl SetupScreen {
+         };
+         let selected = TapZones::ALL.iter().position(|&z| z == settings.tap_zones).unwrap_or(0);
+         let mut zones = Segmented::new(
+-            [l10n.t("zones-standard"), l10n.t("zones-left-handed"), l10n.t("zones-halves")]
++            [l10n.t("zones-standard"), l10n.t("zones-left-handed"), l10n.t("zones-halves"), l10n.t("zones-top-menu")]
+                 .into_iter()
+                 .map(|s| Segment::Text(s.into_owned()))
+                 .collect(),

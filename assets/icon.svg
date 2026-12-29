@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="A bucket pouring water on a small fire">
+  <g fill="none" stroke="#111" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(-125 176 62)">
+      <path fill="#fff" d="M140 34h72l-10 66h-52z"/>
+      <path d="M146 72h60"/>
+      <path d="M140 34c8-34 64-34 72 0"/>
+    </g>
+    <path fill="#d6d6d6" d="M132 62c-30 6-44 34-42 72l26 2c-2-26 6-40 30-42z"/>
+    <path fill="#fff" d="M100 146c22 18 40 34 40 58 0 22-18 36-40 36s-40-14-40-36c0-14 8-22 16-32 4 8 8 12 14 12 8-8 12-20 10-38z"/>
+    <path d="M100 204c8 8 12 14 12 20s-5 10-12 10-12-4-12-10 4-12 12-20z" fill="#d6d6d6" stroke-width="6"/>
+    <path d="M54 142l-10 16M150 142l12 16M36 186l-10 10M166 186l12 10"/>
+  </g>
+</svg>

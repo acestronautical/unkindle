@@ -1,0 +1,136 @@
+#!/bin/sh
+# Runs the device scripts against stand-ins for the Kindle's commands. Needs no Kindle and no root.
+set -u
+
+here=$(cd "$(dirname "$0")" && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export CALLS="$tmp/calls" FAIL_ON="" UNKINDLE_US="$tmp/us" UNKINDLE_RUN="$tmp/run"
+export UNKINDLE_PASSCODE="$tmp/passcode"
+bin="$tmp/bin"
+mkdir -p "$bin"
+PATH="$bin:$PATH"
+
+for name in iptables ip6tables stop start killall lipc-set-prop; do
+    cat >"$bin/$name" <<'E'
+#!/bin/sh
+echo "${0##*/} $*" >>"$CALLS"
+[ -n "$FAIL_ON" ] || exit 0
+case "${0##*/} $*" in *"$FAIL_ON"*) exit 1 ;; esac
+E
+done
+cat >"$bin/lipc-get-prop" <<'E'
+#!/bin/sh
+case "$*" in *battLevel*) echo "${BATTERY:-80}" ;; *) echo 1 ;; esac
+E
+# Like the real one, prints its help for a list with spaces. Presses come once the app is up.
+cat >"$bin/lipc-wait-event" <<'E'
+#!/bin/sh
+[ $# -eq 3 ] || { i=0; while [ $i -lt 19 ]; do echo "Usage:"; i=$((i + 1)); done; exit 1; }
+/bin/sleep 1
+i=0
+while [ $i -lt "${PRESSES:-0}" ]; do echo "goingToScreenSaver 2 "; i=$((i + 1)); done
+exec /bin/sleep 20
+E
+printf '#!/bin/sh\necho "$1 start/running, process 1"\n' >"$bin/status"
+printf '#!/bin/sh\nexit 1\n' >"$bin/pidof"
+printf '#!/bin/sh\nexit 0\n' >"$bin/sleep"
+printf '#!/bin/sh\necho "chpst $*" >>"$CALLS"\nshift 2\nexec "$@"\n' >"$bin/chpst"
+chmod +x "$bin"/*
+
+failed=0
+check() {
+    if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; sed 's/^/     /' "$CALLS"; failed=1; fi
+}
+line() { grep -n -- "$1" "$CALLS" | head -n 1 | cut -d: -f1; }
+
+fresh() {
+    rm -rf "$UNKINDLE_US" "$UNKINDLE_RUN"
+    mkdir -p "$UNKINDLE_US/verso"
+    cp -R "$here/../device" "$UNKINDLE_US/unkindle"
+    printf '#!/bin/sh\nexit 0\n' >"$UNKINDLE_US/unkindle/kaf-stub"
+    printf '#!/bin/sh\n%s\n' "${1:-exit 0}" >"$UNKINDLE_US/verso/verso"
+    chmod +x "$UNKINDLE_US/verso/verso"
+}
+launch() {
+    : >"$CALLS"
+    code=0
+    sh "$UNKINDLE_US/unkindle/unkindle.sh" "$@" >/dev/null 2>&1 || code=$?
+}
+
+: >"$CALLS"
+sh "$here/../device/firewall.sh" on >/dev/null
+check 'the firewall blocks before it allows anything' '[ "$(head -n 1 "$CALLS")" = "iptables -P OUTPUT DROP" ]'
+check 'only the app group is let out' 'grep -q -- "--gid-owner 7331 -j ACCEPT" "$CALLS"'
+check 'everything else is rejected last' \
+    '[ "$(grep "^iptables -A UNKINDLE_OUT" "$CALLS" | tail -n 1)" = "iptables -A UNKINDLE_OUT -j REJECT" ]'
+
+fresh
+launch
+check 'the interface stops only after the firewall is up' \
+    '[ "$(line "iptables -I OUTPUT 1")" -lt "$(line "stop lab126_gui")" ]'
+check 'the app runs in the network group' 'grep -q "chpst -u 0:7331 ./verso" "$CALLS"'
+check 'closing the app brings the interface back' '[ $code -eq 0 ] && [ "$(tail -n 1 "$CALLS")" = "start lab126_gui" ]'
+check 'auto brightness goes back on' 'grep -q "flAuto 1" "$CALLS"'
+check 'Verso starts already set up' 'grep -q "\"setup_done\": true" "$UNKINDLE_US/verso/data/settings.json"'
+
+echo mine >"$UNKINDLE_US/verso/data/settings.json"
+launch
+check 'existing Verso settings are kept' '[ "$(cat "$UNKINDLE_US/verso/data/settings.json")" = mine ]'
+
+fresh 'exit 3'
+launch
+check 'a crash brings the interface back' '[ $code -eq 3 ] && grep -q "^start lab126_gui" "$CALLS"'
+
+fresh 'exit 87'
+launch
+check 'an app that keeps restarting is given up on' \
+    '[ "$(grep -c "^chpst" "$CALLS")" -eq 8 ] && grep -q "^start lab126_gui" "$CALLS"'
+
+fresh
+FAIL_ON="iptables -I OUTPUT"
+launch
+FAIL_ON=""
+check 'without a firewall nothing is stopped or started' '[ $code -ne 0 ] && ! grep -qE "^(stop|start|chpst)" "$CALLS"'
+
+fresh
+launch missing
+check 'an unknown app changes nothing' '[ $code -ne 0 ] && [ ! -s "$CALLS" ]'
+launch koreader
+check 'an app that is not installed changes nothing' '[ $code -ne 0 ] && [ ! -s "$CALLS" ]'
+
+fresh
+printf 'app = verso \r\nnetwork = off\r\nkeep = tmd rcm\r\nalso_stop = btfd\r\n' >"$UNKINDLE_US/unkindle/unkindle.conf"
+launch
+check 'network = off blocks the app and turns Wi-Fi off' \
+    'grep -q "chpst -u 0:0 ./verso" "$CALLS" && grep -q "wirelessEnable 0" "$CALLS"'
+check 'jobs listed in keep are left running' \
+    '! grep -qE "^stop (tmd|rcm)$" "$CALLS" && grep -q "^stop archive$" "$CALLS"'
+check 'jobs listed in also_stop are stopped' 'grep -q "^stop btfd$" "$CALLS"'
+
+printf 'app = verso\nstrip = light\n' >"$UNKINDLE_US/unkindle/unkindle.conf"
+launch
+check 'strip = light stops only the interface' '[ "$(grep -c "^stop" "$CALLS")" -eq 1 ] && grep -q "^stop lab126_gui" "$CALLS"'
+
+touch "$UNKINDLE_PASSCODE"
+launch
+check 'a Kindle with a passcode is left alone' '[ $code -ne 0 ] && [ ! -s "$CALLS" ]'
+
+rm -f "$UNKINDLE_PASSCODE"
+export BATTERY=9
+launch
+check 'a low battery is refused' '[ $code -ne 0 ] && [ ! -s "$CALLS" ]'
+unset BATTERY
+
+fresh 'trap "" TERM; i=0; while [ $i -lt 100 ]; do /bin/sleep 0.1; i=$((i + 1)); done'
+export PRESSES=5
+launch
+check 'five quick power presses rescue a frozen app' \
+    '[ "$(tail -n 1 "$CALLS")" = "start lab126_gui" ] && grep -q "five quick" "$UNKINDLE_US/unkindle/unkindle.log"'
+
+fresh '/bin/sleep 2'
+export PRESSES=4
+launch
+check 'four presses do not' '[ $code -eq 0 ] && ! grep -q "five quick" "$UNKINDLE_US/unkindle/unkindle.log"'
+
+exit $failed

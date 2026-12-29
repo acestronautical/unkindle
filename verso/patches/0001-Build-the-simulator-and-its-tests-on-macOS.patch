@@ -1,0 +1,139 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: acestronautical <18414941+acestronautical@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 18:37:55 -0800
+Subject: [PATCH 1/2] Build the simulator and its tests on macOS
+
+---
+ crates/crengine-sys/build.rs           |  2 +-
+ crates/hunspell-sys/build.rs           |  4 ++--
+ crates/verso/src/document/prelayout.rs | 16 ++++++++++++----
+ crates/verso/src/library/covers.rs     |  3 +++
+ crates/verso/src/library/files.rs      |  5 +++++
+ crates/verso/src/transfer/server.rs    |  4 +++-
+ 6 files changed, 26 insertions(+), 8 deletions(-)
+
+diff --git a/crates/crengine-sys/build.rs b/crates/crengine-sys/build.rs
+index 3838fedd..d2a1dc90 100644
+--- a/crates/crengine-sys/build.rs
++++ b/crates/crengine-sys/build.rs
+@@ -116,7 +116,7 @@ fn emit_link_directives(out: &Path, arm: bool) {
+     }
+     // C++ runtime: Zig's libc++ (linked statically) on the Kindle, the system
+     // libstdc++ on the desktop.
+-    println!("cargo:rustc-link-lib={}", if arm { "c++" } else { "stdc++" });
++    println!("cargo:rustc-link-lib={}", if arm || cfg!(target_os = "macos") { "c++" } else { "stdc++" });
+ }
+ 
+ /// Content-addressed cache directory under `VERSO_NATIVE_CACHE` so CI can reuse
+diff --git a/crates/hunspell-sys/build.rs b/crates/hunspell-sys/build.rs
+index 87d2669f..0b4c0411 100644
+--- a/crates/hunspell-sys/build.rs
++++ b/crates/hunspell-sys/build.rs
+@@ -40,7 +40,7 @@ fn main() {
+     {
+         println!("cargo:rustc-link-search=native={}", out.display());
+         println!("cargo:rustc-link-lib=static=hunspell");
+-        println!("cargo:rustc-link-lib={}", if arm { "c++" } else { "stdc++" });
++        println!("cargo:rustc-link-lib={}", if arm || cfg!(target_os = "macos") { "c++" } else { "stdc++" });
+         return;
+     }
+ 
+@@ -70,7 +70,7 @@ fn main() {
+ 
+     // C++ runtime: Zig's libc++ (linked statically) on the Kindle, the system
+     // libstdc++ on the desktop, as in crengine-sys.
+-    println!("cargo:rustc-link-lib={}", if arm { "c++" } else { "stdc++" });
++    println!("cargo:rustc-link-lib={}", if arm || cfg!(target_os = "macos") { "c++" } else { "stdc++" });
+ }
+ 
+ fn native_cache_entry(manifest: &Path, hunspell: &Path, arm: bool) -> Option<PathBuf> {
+diff --git a/crates/verso/src/document/prelayout.rs b/crates/verso/src/document/prelayout.rs
+index e022efa5..9973f161 100644
+--- a/crates/verso/src/document/prelayout.rs
++++ b/crates/verso/src/document/prelayout.rs
+@@ -764,21 +764,29 @@ impl Drop for Runner {
+ /// Starts this same executable as the child, at the lowest CPU and I/O
+ /// priority, killed by the kernel if the app dies without stopping it.
+ fn spawn(job: &Job) -> Result<Child> {
++    #[cfg(target_os = "linux")]
+     let parent = std::process::id();
++    #[cfg(target_os = "linux")]
+     let mut command = Command::new("/proc/self/exe");
++    #[cfg(not(target_os = "linux"))]
++    let mut command = Command::new(std::env::current_exe()?);
+     command.arg(ARG).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit());
+     // SAFETY: prctl, getppid, setpriority, syscall and _exit are
+     // async-signal-safe, as required between fork and exec.
+     unsafe {
+         use std::os::unix::process::CommandExt;
+         command.pre_exec(move || {
+-            libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
+-            // The app died before prctl took effect.
+-            if libc::getppid() as u32 != parent {
+-                libc::_exit(0);
++            #[cfg(target_os = "linux")]
++            {
++                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
++                // The app died before prctl took effect.
++                if libc::getppid() as u32 != parent {
++                    libc::_exit(0);
++                }
+             }
+             libc::setpriority(libc::PRIO_PROCESS, 0, 19);
+             // IOPRIO_WHO_PROCESS, this process, IOPRIO_CLASS_IDLE.
++            #[cfg(target_os = "linux")]
+             libc::syscall(libc::SYS_ioprio_set, 1, 0, 3 << 13);
+             Ok(())
+         });
+diff --git a/crates/verso/src/library/covers.rs b/crates/verso/src/library/covers.rs
+index 6b637682..374a91d1 100644
+--- a/crates/verso/src/library/covers.rs
++++ b/crates/verso/src/library/covers.rs
+@@ -1083,6 +1083,9 @@ pub fn benchmark(store: &Store, index: &LibraryIndex) -> serde_json::Value {
+         values.sort_by(f64::total_cmp);
+         values.get((values.len() * p).div_ceil(100).saturating_sub(1)).copied().unwrap_or(0.0)
+     }
++    #[cfg(not(target_os = "linux"))]
++    fn drop_cached(_: &Path) {}
++    #[cfg(target_os = "linux")]
+     fn drop_cached(path: &Path) {
+         if let Ok(file) = std::fs::File::open(path) {
+             use std::os::fd::AsRawFd;
+diff --git a/crates/verso/src/library/files.rs b/crates/verso/src/library/files.rs
+index 1eb4523a..e5b6e57e 100644
+--- a/crates/verso/src/library/files.rs
++++ b/crates/verso/src/library/files.rs
+@@ -483,6 +483,11 @@ fn move_target(
+ /// Refuse replacement atomically where available. Kindle's FUSE mount rejects
+ /// RENAME_NOREPLACE, so recheck immediately before ordinary rename there, as for
+ /// folder renaming. That fallback cannot exclude a concurrent external writer.
++#[cfg(not(target_os = "linux"))]
++pub(crate) fn rename_free(from: &Path, to: &Path) -> std::io::Result<()> {
++    rename_checked(from, to)
++}
++#[cfg(target_os = "linux")]
+ pub(crate) fn rename_free(from: &Path, to: &Path) -> std::io::Result<()> {
+     use std::os::unix::ffi::OsStrExt;
+     let from_c = std::ffi::CString::new(from.as_os_str().as_bytes())?;
+diff --git a/crates/verso/src/transfer/server.rs b/crates/verso/src/transfer/server.rs
+index a4e01c80..fd37d14c 100644
+--- a/crates/verso/src/transfer/server.rs
++++ b/crates/verso/src/transfer/server.rs
+@@ -634,7 +634,8 @@ mod tests {
+         }
+     }
+ 
+-    /// Connects from `from`, one of the loopback addresses.
++    /// Connects from `from`, one of the loopback addresses. Only Linux has more than one.
++    #[cfg(target_os = "linux")]
+     fn connect_from(server: &Server, from: std::net::Ipv4Addr) -> TcpStream {
+         use std::os::fd::FromRawFd;
+         let SocketAddr::V4(to) = server.addr() else { unreachable!() };
+@@ -660,6 +661,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[cfg(target_os = "linux")]
+     fn limits_connections_and_tracks_activity() {
+         let (server, _handler, _dir) = server(Timeouts::default());
+         let [a, b, c] = [1, 2, 3].map(|n| std::net::Ipv4Addr::new(127, 0, 0, n));

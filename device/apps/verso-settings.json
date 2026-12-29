@@ -1,0 +1,7 @@
+{
+  "setup_done": true,
+  "library_folders": ["/mnt/us/documents"],
+  "check_updates": false,
+  "auto_rotate": "portrait",
+  "drawer_tiles": ["wifi", "bluetooth", "dark_mode", "orientation", "refresh", "transfer", "settings"]
+}

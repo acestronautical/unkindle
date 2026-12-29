@@ -1,0 +1,178 @@
+#!/bin/sh
+# Runs one app with Amazon's interface stopped and everything else kept off the network.
+#
+#   unkindle.sh [app]   run apps/<app>.sh, or the app set in unkindle.conf
+#
+# Nothing here outlives a restart. When the app closes, the stock interface starts again,
+# still without network access until the next restart. Five quick presses of the power button do the same,
+# even when the app is frozen.
+
+# UNKINDLE_US, UNKINDLE_RUN and UNKINDLE_PASSCODE are for tests.
+US="${UNKINDLE_US:-/mnt/us}"
+RUN="${UNKINDLE_RUN:-/var/tmp/unkindle}"
+HOME_DIR="$US/unkindle"
+CONF="$HOME_DIR/unkindle.conf"
+LOG="$RUN/unkindle.log"
+PASSCODE="${UNKINDLE_PASSCODE:-/var/local/system/userpasswdenabled}"
+NET_GID=7331
+export NET_GID
+
+# Not needed to read. Left alone on purpose: powerd, lipcd, dbus, wifid, cmd, volumd, deviced and btfd
+# (used by apps), and appmgrd, demd, dynconfig and ace_* (other jobs depend on them).
+SERVICES="webreader kfxreader kfxview todo tmd rcm archive scanner fastmetrics minerva_service minervad
+playermgr playermgr_limit phd progressivedownloads whisperstore acedropboxd battstressd ttsorchestrator
+stackdumpd perfd stored contentpackd kb juno-acs-helper poll_daemons otaupd otav3"
+
+# USB can take /mnt/us away, so run from memory.
+if [ "$(dirname "$0")" != "$RUN" ]; then
+    mkdir -p "$RUN" || exit 1
+    cp -f "$HOME_DIR/unkindle.sh" "$HOME_DIR/firewall.sh" "$HOME_DIR/kaf-stub" "$RUN/" || exit 1
+    chmod 755 "$RUN/unkindle.sh" "$RUN/firewall.sh" "$RUN/kaf-stub"
+    exec "$RUN/unkindle.sh" "$@"
+fi
+
+log() { echo "$(date '+%H:%M:%S') $*" >>"$LOG"; }
+
+fail() {
+    log "not starting: $*"
+    echo "$*" >&2
+    exit 1
+}
+
+setting() {
+    tr -d '\r' <"$CONF" 2>/dev/null | sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" |
+        sed 's/[[:space:]]*$//' | tail -n 1
+}
+
+if [ -f "$RUN/pid" ] && kill -0 "$(cat "$RUN/pid")" 2>/dev/null; then
+    echo "Unkindle is already running" >&2
+    exit 1
+fi
+: >"$LOG"
+
+APP=${1:-$(setting app)}
+case "$APP" in
+    '' | *[!A-Za-z0-9_-]*) fail "no usable app name in $CONF" ;;
+esac
+[ -f "$HOME_DIR/apps/$APP.sh" ] || fail "there is no apps/$APP.sh"
+APP_RESTART_CODES=""
+app_prepare() { :; }
+. "$HOME_DIR/apps/$APP.sh"
+[ -f "$APP_DIR/$APP_CMD" ] || fail "$APP_NAME is not installed in $APP_DIR"
+pidof "$APP_PROCESS" >/dev/null && fail "$APP_NAME is already running; close it first"
+# Only Amazon's interface can ask for the passcode, so waking up would be impossible.
+[ -e "$PASSCODE" ] && fail "turn off the Kindle's passcode first (Settings, Device Passcode)"
+app_prepare || fail "could not prepare $APP_NAME"
+
+battery=$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)
+case "$battery" in
+    '' | *[!0-9]*) ;;
+    *) [ "$battery" -ge 15 ] || fail "the battery is at $battery%; charge it to 15% first" ;;
+esac
+
+# Before anything stops, so a failure leaves the stock interface running.
+/bin/sh "$RUN/firewall.sh" on >>"$LOG" 2>&1 || fail "the firewall could not be set up"
+
+echo $$ >"$RUN/pid"
+APP_PID=""
+RESCUE_PID=""
+FL_AUTO=""
+
+# Each press of the power button puts the Kindle to sleep or wakes it, and powerd reports both without the
+# app's help. Five of those within 15 seconds is not something reading does.
+rescue() {
+    trap - EXIT INT TERM HUP
+    rm -f "$RUN/power"
+    mkfifo "$RUN/power" || return
+    lipc-wait-event -m com.lab126.powerd goingToScreenSaver,outOfScreenSaver >"$RUN/power" 2>/dev/null &
+    echo $! >"$RUN/rescue.pid"
+    times="" count=0
+    while read -r event; do
+        # Anything else is an error message, not a press.
+        case "$event" in goingToScreenSaver* | outOfScreenSaver*) ;; *) continue ;; esac
+        now=$(date +%s)
+        recent="" count=1
+        for t in $times; do
+            [ $((now - t)) -le 15 ] && recent="$recent $t" && count=$((count + 1))
+        done
+        times="$recent $now"
+        if [ "$count" -ge 5 ]; then
+            log "five quick presses of the power button: going back to the stock interface"
+            kill -TERM $$
+            break
+        fi
+    done <"$RUN/power"
+    [ "$count" -ge 5 ] || log "the power button rescue has stopped working"
+}
+
+restore() {
+    trap - EXIT
+    trap '' INT TERM HUP
+    if [ -n "$APP_PID" ] && kill "$APP_PID" 2>/dev/null; then
+        # A frozen app may ignore the request.
+        (sleep 5; kill -9 "$APP_PID" 2>/dev/null) &
+        wait "$APP_PID"
+    fi
+    [ -n "$RESCUE_PID" ] && kill "$RESCUE_PID" 2>/dev/null
+    [ -f "$RUN/rescue.pid" ] && kill "$(cat "$RUN/rescue.pid")" 2>/dev/null
+    log "starting the stock interface"
+    killall kaf-stub 2>/dev/null
+    killall -CONT volumd 2>/dev/null
+    [ "$FL_AUTO" = 1 ] && lipc-set-prop com.lab126.powerd flAuto 1 2>/dev/null
+    cd / && start lab126_gui >>"$LOG" 2>&1
+    rm -f "$RUN/pid"
+    cp -f "$LOG" "$HOME_DIR/unkindle.log" 2>/dev/null
+}
+
+trap restore EXIT
+# Stopping the interface can signal this script when it was started from there.
+trap '' TERM
+log "stopping the stock interface"
+stop lab126_gui >>"$LOG" 2>&1
+sleep 2
+trap 'exit 1' INT TERM HUP
+
+# Stands in for the interface when powerd asks about it; without it the power button does nothing.
+"$RUN/kaf-stub" >>"$LOG" 2>&1 &
+sleep 1
+
+for module in splash screensaver ad_screensaver; do
+    lipc-set-prop -s com.lab126.blanket unload "$module" 2>/dev/null
+done
+# Apps set the light themselves.
+FL_AUTO=$(lipc-get-prop com.lab126.powerd flAuto 2>/dev/null)
+lipc-set-prop com.lab126.powerd flAuto 0 2>/dev/null
+# Keeps /mnt/us mounted when a computer is plugged in.
+killall -STOP volumd 2>/dev/null
+
+[ "$(setting strip)" = light ] && SERVICES=""
+rescue &
+RESCUE_PID=$!
+
+keep=" $(setting keep) "
+for job in $SERVICES $(setting also_stop); do
+    case "$keep" in *" $job "*) continue ;; esac
+    status "$job" 2>/dev/null | grep -q 'start/running' || continue
+    stop "$job" >/dev/null 2>&1 && log "stopped $job"
+done
+
+gid=$NET_GID
+if [ "$(setting network)" = off ]; then
+    gid=0
+    lipc-set-prop -i com.lab126.cmd wirelessEnable 0 2>/dev/null
+fi
+
+cd "$APP_DIR" || exit 1
+starts=0
+while [ "$starts" -lt 8 ]; do
+    starts=$((starts + 1))
+    log "starting $APP_NAME"
+    chpst -u "0:$gid" "$APP_CMD" >>"$APP_LOG" 2>&1 &
+    APP_PID=$!
+    wait "$APP_PID"
+    rc=$?
+    APP_PID=""
+    log "$APP_NAME ended with $rc"
+    case " $APP_RESTART_CODES " in *" $rc "*) ;; *) break ;; esac
+done
+exit "$rc"
