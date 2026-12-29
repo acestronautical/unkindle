@@ -26,7 +26,8 @@ stackdumpd perfd stored contentpackd kb juno-acs-helper poll_daemons otaupd otav
 # ace_messaging_service with it.
 INTERFACE_SERVICES="demd appmgrd dpmd ace_eventmgr"
 # powerd ignores the power button when blanket, which x runs, does not answer. That would disable the rescue.
-NEVER_STOP="x powerd lipcd dbus lab126 system"
+# SSH stops when volumd does.
+NEVER_STOP="x powerd lipcd dbus lab126 system volumd sshd usbnetd usbnetlite usbnetlite-preinit usbnet-autostart"
 
 # USB can take /mnt/us away, so run from memory.
 if [ "$(dirname "$0")" != "$RUN" ]; then

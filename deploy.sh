@@ -5,13 +5,15 @@
 #   deploy.sh app    root@192.168.15.244 verso   download an app from apps.txt, install it and make it the default
 #   deploy.sh start  root@192.168.15.244 [app]   start, or switch to another app
 #   deploy.sh stop   root@192.168.15.244         close the app and bring the stock interface back
+#   deploy.sh autostart root@192.168.15.244      start Unkindle whenever the Kindle starts
+#   deploy.sh no-autostart root@192.168.15.244   stop doing that
 #   deploy.sh status root@192.168.15.244         show the log, firewall and memory
 #
 # SSH_OPTS adds SSH options, for example a shared connection: SSH_OPTS="-S $HOME/.ssh/kindle.sock"
 set -eu
 cd "$(dirname "$0")"
 
-usage() { sed -n '4,8s/^# *//p' "$0" >&2; exit 2; }
+usage() { sed -n '4,10s/^# *//p' "$0" >&2; exit 2; }
 [ $# -ge 2 ] || usage
 action=$1 dest=$2 app=${3:-}
 case "$app" in *[!A-Za-z0-9_-]*) usage ;; esac
@@ -67,6 +69,26 @@ case "$action" in
             setsid /bin/sh /mnt/us/unkindle/unkindle.sh $app </dev/null >/dev/null 2>&1 &"
         ;;
     stop) remote "$stop_running" ;;
+    autostart)
+        remote '
+            grep -q "/mnt/us/emergency.sh" /etc/upstart/*.conf || { echo "this jailbreak has no startup hook" >&2; exit 1; }
+            if [ -f /mnt/us/emergency.sh ] && ! grep -q "Starts Unkindle" /mnt/us/emergency.sh; then
+                echo "there is already another emergency.sh on the Kindle" >&2
+                exit 1
+            fi
+            # Turning SSH on by hand needs the search bar of the stock interface, so it has to start by itself.
+            if [ -d /mnt/us/usbnetlite ]; then
+                touch /mnt/us/usbnetlite/auto
+            else
+                echo "could not make SSH start with the Kindle, so this would leave you without a way in" >&2
+                exit 1
+            fi
+            rm -f /mnt/us/unkindle/failed-starts
+            cp /mnt/us/unkindle/autostart.sh /mnt/us/emergency.sh && sync'
+        echo "Unkindle and SSH now start with the Kindle. Hold a page button while it starts to skip Unkindle."
+        echo "With SSH on, a USB cable connects as a network, not as a drive."
+        ;;
+    no-autostart) remote 'grep -q "Starts Unkindle" /mnt/us/emergency.sh 2>/dev/null && rm /mnt/us/emergency.sh; sync' ;;
     status) remote 'cat /var/tmp/unkindle/unkindle.log; /bin/sh /mnt/us/unkindle/firewall.sh status; free' ;;
     *) usage ;;
 esac

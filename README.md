@@ -22,9 +22,9 @@ Unkindle is not connected to Amazon. Kindle is a trademark of Amazon.
 The kernel, screen drivers, power management and Wi-Fi service are still Amazon's. Its files stay on the
 device, unused.
 
-Today you start Unkindle by hand, and **a restart undoes it**. It writes only to the `unkindle` folder, your
-app's own folder, and an empty file called `WIFI_NO_NET_PROBE`, which stops Amazon's Wi-Fi service from leaving
-networks where it cannot reach Amazon. Starting at power-on is planned.
+**No system files are changed.** Unkindle lives in the storage where your books are, and a restart undoes everything
+unless you turn on starting with the Kindle. It adds the `unkindle` folder, your app's own folder, and an empty file
+called `WIFI_NO_NET_PROBE`, which stops Amazon's Wi-Fi service from leaving networks where it cannot reach Amazon.
 
 ## Before you start
 
@@ -42,7 +42,7 @@ downloaded for you. Back up your books first.
 
 | Kindle | Firmware | Status |
 |---|---|---|
-| Oasis 3 (2019) | 5.18.2 | Works, started by hand, with Verso and KOReader: sleep and wake, Wi-Fi for the app only, rescue. Sleep covers are not tested yet. |
+| Oasis 3 (2019) | 5.18.2 | Works with Verso and KOReader: starting with the Kindle, sleep and wake, Wi-Fi for the app only, rescue. Sleep covers are not tested yet. |
 | Anything else | | Untested |
 
 **Did it work on yours?** Please [send a device report](../../issues/new?template=device-report.md), whether it
@@ -59,6 +59,29 @@ worked or not. That is how this table grows.
 ```
 
 After you close the app, Amazon's software stays blocked from the network until the next restart.
+
+## Start with the Kindle
+
+```sh
+./deploy.sh autostart    root@192.168.15.244
+./deploy.sh no-autostart root@192.168.15.244
+```
+
+This uses the startup file the jailbreak already looks for (`emergency.sh`), so there is still nothing to undo in the
+system. It also makes SSH (USBNetLite) start with the Kindle, because turning it on by hand needs Amazon's search bar.
+
+- **To skip it once,** hold a page button from the startup screen until the home screen has been up for a few seconds.
+- **To turn it off without SSH,** delete `emergency.sh` from the Kindle's drive, or add an empty file called
+  `UNKINDLE_OFF`.
+- **If two starts in a row fail,** Unkindle stops trying. Delete `unkindle/failed-starts` to try again.
+
+Know before you turn it on:
+
+- Your app appears a minute or two after the Kindle starts, because Amazon's interface loads first. Until then
+  Amazon's software can use the network if Wi-Fi is on.
+- With SSH on, a USB cable connects as a network, not as a drive. To copy books by cable, skip Unkindle, then type
+  `;un` in the search bar.
+- Skipping with a page button needs a Kindle that has them.
 
 ## If something goes wrong
 
@@ -88,7 +111,7 @@ To run your own app, fill in `unkindle/apps/custom.sh`.
 
 ## Planned
 
-- Start at power-on, with a way back to the stock interface
+- Block Amazon's software from the first second, not only once the Kindle has started
 - Stopping more of Amazon's software
 - An installer in the browser: plug in the Kindle, pick an app and settings, done
 

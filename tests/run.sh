@@ -37,7 +37,7 @@ cat >"$bin/status" <<'E'
 grep -qx "stop $1" "$CALLS" && echo "$1 stop/waiting" || echo "$1 start/running, process 1"
 E
 printf '#!/bin/sh\nexit 1\n' >"$bin/pidof"
-printf '#!/bin/sh\nexit 0\n' >"$bin/sleep"
+printf '#!/bin/sh\nexec /bin/sleep 0.05\n' >"$bin/sleep"
 printf '#!/bin/sh\necho "chpst $*" >>"$CALLS"\nshift 2\nexec "$@"\n' >"$bin/chpst"
 chmod +x "$bin"/*
 
@@ -109,14 +109,14 @@ launch koreader
 check 'an app that is not installed changes nothing' '[ $code -ne 0 ] && [ ! -s "$CALLS" ]'
 
 fresh
-printf 'app = verso \r\nnetwork = off\r\nkeep = tmd rcm\r\nalso_stop = btfd x\r\n' >"$UNKINDLE_US/unkindle/unkindle.conf"
+printf 'app = verso \r\nnetwork = off\r\nkeep = tmd rcm\r\nalso_stop = btfd x volumd\r\n' >"$UNKINDLE_US/unkindle/unkindle.conf"
 launch
 check 'network = off blocks the app and turns Wi-Fi off' \
     'grep -q "chpst -u 0:0 ./verso" "$CALLS" && grep -q "wirelessEnable 0" "$CALLS"'
 check 'jobs listed in keep are left running' \
     '! grep -qE "^stop (tmd|rcm)$" "$CALLS" && grep -q "^stop archive$" "$CALLS"'
 check 'jobs listed in also_stop are stopped' 'grep -q "^stop btfd$" "$CALLS"'
-check 'what the power button needs is never stopped' '! grep -q "^stop x$" "$CALLS"'
+check 'what the power button and SSH need is never stopped' '! grep -qE "^stop (x|volumd)$" "$CALLS"'
 
 printf 'app = verso\nstrip = light\n' >"$UNKINDLE_US/unkindle/unkindle.conf"
 launch
@@ -142,5 +142,35 @@ fresh '/bin/sleep 2'
 export PRESSES=4
 launch
 check 'four presses do not' '[ $code -eq 0 ] && ! grep -q "five quick" "$UNKINDLE_US/unkindle/unkindle.log"'
+
+unset PRESSES
+auto() {
+    : >"$CALLS"
+    mkdir -p "$UNKINDLE_RUN"
+    sh "$UNKINDLE_US/unkindle/autostart.sh" run >/dev/null 2>&1
+}
+held() { printf '#!/bin/sh\nexit %s\n' "$1" >"$UNKINDLE_US/unkindle/page-key-held"; }
+fails="unkindle/failed-starts"
+
+fresh 'exit 3'
+held 1
+auto
+auto
+check 'failed starts are counted' '[ "$(cat "$UNKINDLE_US/$fails")" = 2 ]'
+auto
+check 'after two failed starts it stays in the stock interface' '[ ! -s "$CALLS" ]'
+
+fresh 'exec /bin/sleep 12'
+held 0
+auto
+check 'holding a page button skips it' '[ ! -s "$CALLS" ]'
+held 1
+: >"$UNKINDLE_US/UNKINDLE_OFF"
+auto
+check 'UNKINDLE_OFF skips it' '[ ! -s "$CALLS" ]'
+rm "$UNKINDLE_US/UNKINDLE_OFF"
+echo 1 >"$UNKINDLE_US/$fails"
+auto
+check 'a good start clears the count' 'grep -q "^chpst" "$CALLS" && [ ! -e "$UNKINDLE_US/$fails" ]'
 
 exit $failed
