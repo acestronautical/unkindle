@@ -144,7 +144,7 @@ python3 -m http.server -d dist/site   # then open http://localhost:8000/?demo
 sh tests/run.sh                       # tests the device scripts, no Kindle needed
 ```
 
-**Work over SSH**, which the jailbreak's USBNetLite provides:
+**Work over SSH**, from Kuiwi's power menu under Advanced, or with the jailbreak's USBNetLite:
 
 ```sh
 ./deploy.sh copy   root@192.168.15.244         # install or update Unkindle
