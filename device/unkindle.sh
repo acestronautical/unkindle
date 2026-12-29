@@ -239,7 +239,7 @@ restore() {
     [ -f "$RUN/rescue.pid" ] && kill "$(cat "$RUN/rescue.pid")" 2>/dev/null
     [ -f "$RUN/button.pid" ] && kill "$(cat "$RUN/button.pid")" 2>/dev/null
     # It takes a minute or more to load, and until then the app's last picture stays on the screen.
-    say "Opening Amazon's interface." "This takes a minute or two."
+    drew_it || say "Opening Amazon's interface." "This takes a minute or two."
     lipc-set-prop com.lab126.powerd preventScreenSaver 0 2>/dev/null
     [ -n "$NO_PROBE_MADE" ] && rm -f "$US/WIFI_NO_NET_PROBE"
     log "starting the stock interface"
