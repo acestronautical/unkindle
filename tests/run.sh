@@ -12,13 +12,12 @@ echo Battery >"$UNKINDLE_SUPPLY/battery/type"
 echo 1 >"$UNKINDLE_SUPPLY/battery/online"
 echo Mains >"$UNKINDLE_SUPPLY/charger/type"
 cable() { echo "$1" >"$UNKINDLE_SUPPLY/charger/online"; }
-# Closing the app goes back to the stock interface, unless a test says otherwise.
-cable 1
+cable 0
 bin="$tmp/bin"
 mkdir -p "$bin"
 PATH="$bin:$PATH"
 
-for name in iptables ip6tables stop start killall lipc-set-prop eips; do
+for name in iptables ip6tables stop start killall lipc-set-prop lipc-send-event eips; do
     cat >"$bin/$name" <<'E'
 #!/bin/sh
 echo "${0##*/} $*" >>"$CALLS"
@@ -28,7 +27,16 @@ E
 done
 cat >"$bin/lipc-get-prop" <<'E'
 #!/bin/sh
-case "$*" in *battLevel*) echo "${BATTERY:-80}" ;; *) echo 1 ;; esac
+case "$*" in
+    *battLevel*) echo "${BATTERY:-80}" ;;
+    # DRIVE: what a computer does with the drive. "taken" has it for a moment, after volumd was let go.
+    *driveModeState*)
+        [ "$DRIVE" = taken ] && grep -q "killall -CONT volumd" "$CALLS" || { echo 0; exit; }
+        echo x >>"$CALLS.drive"
+        [ "$(wc -l <"$CALLS.drive")" -le 4 ] && echo 1 || echo 0
+        ;;
+    *) echo 1 ;;
+esac
 E
 # Like the real one, prints its help for a list with spaces. Presses come once the app is up.
 cat >"$bin/lipc-wait-event" <<'E'
@@ -82,7 +90,7 @@ launch
 check 'the interface stops only after the firewall is up' \
     '[ "$(line "iptables -I OUTPUT 1")" -lt "$(line "stop lab126_gui")" ]'
 check 'the app runs in the network group' 'grep -q "chpst -u 0:7331 ./verso" "$CALLS"'
-check 'closing the app with a cable in brings the interface back' '[ $code -eq 0 ] && [ "$(tail -n 2 "$CALLS" | tr "\n" ";")" = "start lab126_gui;killall -CONT volumd;" ]'
+check 'an app that keeps closing brings the interface back' '[ $code -eq 0 ] && [ "$(tail -n 2 "$CALLS" | tr "\n" ";")" = "start lab126_gui;killall -CONT volumd;" ]'
 check 'what the interface needs is running before it starts' \
     'grep -q "^stop appmgrd$" "$CALLS" && [ "$(line "^start appmgrd")" -lt "$(line "^start lab126_gui")" ]'
 check 'the Wi-Fi check is skipped only while the app runs' \
@@ -107,7 +115,7 @@ check 'three crashes in a row bring the interface back' \
 
 fresh '[ -e crashed ] && exit 0; : >crashed; exit 139'
 launch
-check 'an app that crashes once is started again' '[ $code -eq 0 ] && [ "$(grep -c "^chpst" "$CALLS")" -eq 2 ]'
+check 'an app that crashes once is started again' '[ $code -eq 0 ] && [ "$(grep -c "^chpst" "$CALLS")" -ge 2 ]'
 check 'the screen says what is happening before the interface loads' \
     '[ "$(line "^eips.*a minute or two")" -lt "$(line "^start lab126_gui")" ]'
 
@@ -119,6 +127,27 @@ fresh
 launch
 check 'an app that keeps closing at once is given up on' '[ "$(grep -c "^chpst" "$CALLS")" -eq 3 ]'
 cable 1
+fresh
+launch
+check 'with a charger the app is not left waiting for a computer' \
+    '[ "$(grep -c "^chpst" "$CALLS")" -eq 3 ] && grep -q "no computer took the drive" "$UNKINDLE_US/unkindle/unkindle.log"'
+
+fresh '[ -e "$CALLS.drive" ] && exit 5; exit 0'
+export DRIVE=taken
+rm -f "$CALLS.drive"
+launch
+check 'a computer gets the drive without the stock interface' \
+    'grep -q "the computer has the drive" "$UNKINDLE_US/unkindle/unkindle.log" && [ "$(line "^killall -CONT volumd")" -lt "$(line "^start lab126_gui")" ]'
+check 'ejecting it opens the app again' \
+    '[ "$(grep -c "^chpst" "$CALLS")" -eq 4 ] && grep -q "Connected to your computer" "$CALLS"'
+
+fresh 'rm -f verso; exit 0'
+rm -f "$CALLS.drive"
+launch
+check 'removing the app from the computer goes back to the stock interface' \
+    '[ "$(grep -c "^chpst" "$CALLS")" -eq 1 ] && grep -q "^start lab126_gui" "$CALLS"'
+unset DRIVE
+cable 0
 
 fresh 'exit 87'
 launch

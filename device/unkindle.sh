@@ -3,8 +3,9 @@
 #
 #   unkindle.sh [app]   run apps/<app>.sh, or the app set in unkindle.conf
 #
-# Nothing here outlives a restart. When the app closes or crashes, it starts again. These bring the stock interface
-# back: closing the app with a USB cable plugged in, seven presses of the power button, and three crashes in a row.
+# Nothing here outlives a restart. When the app closes or crashes, it starts again. Closing it with a computer plugged
+# in shares the drive first, and it starts again once the drive is ejected. Seven presses of the power button, or three
+# crashes in a row, bring the stock interface back.
 # Amazon's software stays blocked from the network until the next restart.
 
 # UNKINDLE_US, UNKINDLE_RUN, UNKINDLE_PASSCODE and UNKINDLE_SUPPLY are for tests.
@@ -141,17 +142,61 @@ cable_in() {
     return 1
 }
 
-# The interface takes a minute or more to load, and until then the app's last picture stays on the screen.
-say_going_back() {
+# say LINE LINE: on the screen, for when no app is there to draw.
+say() {
     if command -v eips_v2 >/dev/null 2>&1; then
         eips_v2 clear
-        eips_v2 text --scale 5 -x 60 -y 400 "Going back to the normal Kindle."
-        eips_v2 text --scale 5 -x 60 -y 480 "This takes a minute or two."
+        eips_v2 text --scale 5 -x 60 -y 400 "$1"
+        eips_v2 text --scale 5 -x 60 -y 480 "$2"
     elif command -v eips >/dev/null 2>&1; then
         eips -c
-        eips 3 10 "Going back to the normal Kindle."
-        eips 3 12 "This takes a minute or two."
+        eips 3 10 "$1"
+        eips 3 12 "$2"
     fi >/dev/null 2>&1
+}
+
+drive_shared() {
+    state=$(lipc-get-prop com.lab126.volumd driveModeState 2>/dev/null)
+    [ -n "$state" ] && [ "$state" != 0 ]
+}
+
+# Lets the computer have the drive, and returns once it has given it back. Returns 1 if nothing took it, as with a
+# charger. volumd does the work, and needs none of the stock interface.
+share_drive() {
+    # The drive cannot be let go while anything is using it, this script included.
+    cd /
+    sync
+    say "Connecting to your computer." "This takes a few seconds."
+    log "sharing the drive"
+    lipc-set-prop com.lab126.powerd preventScreenSaver 1 2>/dev/null
+    killall -CONT volumd 2>/dev/null
+    waited=0
+    while ! drive_shared; do
+        if [ "$waited" -ge 30 ] || ! cable_in; then
+            log "no computer took the drive within $waited seconds"
+            killall -STOP volumd 2>/dev/null
+            lipc-set-prop com.lab126.powerd preventScreenSaver 0 2>/dev/null
+            return 1
+        fi
+        # It waits for this from the stock interface.
+        lipc-set-prop com.lab126.volumd userstoreReadyToUnMount 1 2>/dev/null
+        # Sent when the cable went in, which it may have missed while paused.
+        [ "$waited" -eq 5 ] && lipc-send-event com.lab126.hal usbConfigured 2>/dev/null
+        sleep 1
+        waited=$((waited + 1))
+    done
+    log "the computer has the drive after $waited seconds"
+    say "Connected to your computer." "Eject the Kindle there to go back to reading."
+    while drive_shared; do sleep 1; done
+    waited=0
+    while [ ! -d "$APP_DIR" ] && [ "$waited" -lt 60 ]; do
+        sleep 1
+        waited=$((waited + 1))
+    done
+    killall -STOP volumd 2>/dev/null
+    lipc-set-prop com.lab126.powerd preventScreenSaver 0 2>/dev/null
+    log "the drive is back after $waited seconds"
+    return 0
 }
 
 restore() {
@@ -165,7 +210,9 @@ restore() {
     [ -n "$RESCUE_PID" ] && kill "$RESCUE_PID" 2>/dev/null
     [ -f "$RUN/rescue.pid" ] && kill "$(cat "$RUN/rescue.pid")" 2>/dev/null
     [ -f "$RUN/button.pid" ] && kill "$(cat "$RUN/button.pid")" 2>/dev/null
-    say_going_back
+    # It takes a minute or more to load, and until then the app's last picture stays on the screen.
+    say "Going back to the normal Kindle." "This takes a minute or two."
+    lipc-set-prop com.lab126.powerd preventScreenSaver 0 2>/dev/null
     [ -n "$NO_PROBE_MADE" ] && rm -f "$US/WIFI_NO_NET_PROBE"
     log "starting the stock interface"
     killall kaf-stub 2>/dev/null
@@ -251,7 +298,15 @@ while [ "$starts" -lt 8 ]; do
     [ "$ran" -gt 600 ] && crashes=0 && starts=0
     case " $APP_RESTART_CODES " in *" $rc "*) continue ;; esac
     if [ "$rc" -eq 0 ]; then
-        cable_in && break
+        if cable_in && share_drive; then
+            starts=0
+            crashes=0
+            # The setup page may have removed or changed it.
+            [ -f "$APP_DIR/$APP_CMD" ] && [ -f "$HOME_DIR/unkindle.sh" ] && cd "$APP_DIR" && continue
+            log "$APP_NAME or Unkindle is no longer there"
+            break
+        fi
+        cd "$APP_DIR" || break
         # Closing at once, over and over, is not someone tapping Exit.
         [ "$ran" -ge 10 ] && starts=0 && crashes=0 && continue
     fi

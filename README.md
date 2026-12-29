@@ -57,12 +57,25 @@ neither app opens those.
 **Please [tell us how it went](../../discussions/new?category=device-reports)**, whether it worked or not. That is how
 this table grows.
 
+## Adding books
+
+**With Calibre or by cable:** plug the Kindle in and close the reading app. The drive appears in a few seconds, and Amazon's
+interface stays off. Eject it to go back to reading.
+
+- **In Verso,** tap **Exit to connect to computer** when it asks, or the arrow icon at the top right of its home screen.
+- **In KOReader,** tap near the top for the menu, open its last tab, then choose Exit.
+
+**For Verso, set Calibre to send EPUB.** It sends Amazon's formats to a Kindle by default, and Verso cannot open those. With
+the Kindle connected, click the arrow beside **Device**, choose **Configure this device**, tick **EPUB** and move it to the
+top.
+
+**Over Wi-Fi:** both apps can also get books without a cable. Look for Transfer in Verso, and Calibre in either.
+
 ## Going back
 
 | When | What to do |
 |---|---|
 | **Any time, even if the app is frozen** | **Press the power button seven times quickly** |
-| To copy books by cable or use Calibre | Plug the Kindle in, then close the app. In Verso, tap the arrow icon at the top right of its home screen. In KOReader, tap near the top for the menu, open its last tab, then choose Exit |
 | While the Kindle starts | Hold a page button until the home screen has been up for 15 seconds |
 | Nothing responds | Hold the power button for about 40 seconds to restart |
 | For good | Use **Go back to the normal Kindle** on the [setup page](https://acestronautical.github.io/unkindle/), or delete `emergency.sh` from the Kindle's drive |
@@ -98,7 +111,6 @@ If something goes wrong, `unkindle/unkindle.log` and `unkindle/autostart.log` sa
 ## Planned
 
 - Installing from the Kindle itself, without a computer
-- Copying books by cable without loading Amazon's interface
 - Stopping more of it
 
 Unkindle installs an app, starts it, and stops what it does not need. Features inside the reading apps belong in those

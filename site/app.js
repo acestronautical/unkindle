@@ -134,8 +134,10 @@ function connect(back = false) {
     <h1>Connect your Kindle</h1>
     ${back ? `<p>This is for a Kindle that already has Unkindle. You can remove it or change its settings on the next screen.</p>` : ""}
     <ol>
-      ${back ? `<li><strong>Press the power button seven times quickly</strong>, and wait a minute or two for the normal home screen.</li>` : ""}
+      ${back ? `<li><strong>Leave the reading app open</strong> for now.</li>` : ""}
       <li>Wake the Kindle and plug it into this computer.</li>
+      ${back ? `<li><strong>Close the reading app.</strong> In Verso, tap <strong>Exit to connect to computer</strong> when it asks, or ${APPS.verso.close}. In KOReader,
+        ${APPS.koreader.close}.</li>` : ""}
       <li>Wait until it appears as a drive called <strong>Kindle</strong>.</li>
       <li>Click the button, choose that drive, and allow this page to change it.</li>
     </ol>
@@ -408,8 +410,10 @@ function done() {
     </div>
     <ul>
       <li><strong>Closing ${esc(name)} opens it again.</strong> Amazon's interface stays off.</li>
-      <li><strong>To add books by cable or use Calibre,</strong> plug the Kindle in, then close ${esc(name)}${APPS[choice.app] ? `: ${APPS[choice.app].close}` : ""}. With a
-        cable in, that brings back the normal Kindle and its drive.</li>
+      <li><strong>To add books with Calibre or by cable,</strong> plug the Kindle in and close ${esc(name)}${choice.app === "verso" ? ", or tap <strong>Exit to connect to computer</strong> when it asks" : ""}.
+        The drive appears in a few seconds. Eject it to go back to reading.</li>
+      ${choice.app === "verso" ? `<li><strong>Set Calibre to send EPUB,</strong> which it does not do for a Kindle by default. With the Kindle connected, click the arrow beside
+        <strong>Device</strong>, choose <strong>Configure this device</strong>, tick <strong>EPUB</strong> and move it to the top.</li>` : ""}
       ${kindle.check?.page_buttons === "no" ? "" : `<li><strong>To skip it while the Kindle starts,</strong> hold a page button until the home screen has been up for 15 seconds.</li>`}
       <li><strong>To remove it for good,</strong> come back here and choose <strong>Go back to the normal Kindle</strong>.</li>
     </ul>
