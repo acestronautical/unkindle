@@ -18,10 +18,15 @@ NET_GID=7331
 export NET_GID
 
 # Not needed to read. Left alone on purpose: powerd, lipcd, dbus, wifid, cmd, volumd, deviced and btfd
-# (used by apps), and appmgrd, demd, dynconfig and ace_* (other jobs depend on them).
+# (used by apps) and dynconfig (used by most of those).
 SERVICES="webreader kfxreader kfxview todo tmd rcm archive scanner fastmetrics minerva_service minervad
 playermgr playermgr_limit phd progressivedownloads whisperstore acedropboxd battstressd ttsorchestrator
 stackdumpd perfd stored contentpackd kb juno-acs-helper poll_daemons otaupd otav3"
+# Only the stock interface needs these, so they start again before it does. ace_eventmgr takes
+# ace_messaging_service with it.
+INTERFACE_SERVICES="demd appmgrd dpmd ace_eventmgr"
+# powerd ignores the power button when blanket, which x runs, does not answer. That would disable the rescue.
+NEVER_STOP="x powerd lipcd dbus lab126 system"
 
 # USB can take /mnt/us away, so run from memory.
 if [ "$(dirname "$0")" != "$RUN" ]; then
@@ -121,6 +126,9 @@ restore() {
     killall kaf-stub 2>/dev/null
     killall -CONT volumd 2>/dev/null
     [ "$FL_AUTO" = 1 ] && lipc-set-prop com.lab126.powerd flAuto 1 2>/dev/null
+    for job in $INTERFACE_SERVICES; do
+        status "$job" 2>/dev/null | grep -q 'stop/waiting' && start "$job" >/dev/null 2>&1
+    done
     cd / && start lab126_gui >>"$LOG" 2>&1
     rm -f "$RUN/pid"
     cp -f "$LOG" "$HOME_DIR/unkindle.log" 2>/dev/null
@@ -147,11 +155,16 @@ lipc-set-prop com.lab126.powerd flAuto 0 2>/dev/null
 # Keeps /mnt/us mounted when a computer is plugged in.
 killall -STOP volumd 2>/dev/null
 
-[ "$(setting strip)" = light ] && SERVICES=""
+case "$(setting strip)" in
+    light) SERVICES="" ;;
+    standard) ;;
+    *) SERVICES="$SERVICES $INTERFACE_SERVICES" ;;
+esac
+
 rescue &
 RESCUE_PID=$!
 
-keep=" $(setting keep) "
+keep=" $NEVER_STOP $(setting keep) "
 for job in $SERVICES $(setting also_stop); do
     case "$keep" in *" $job "*) continue ;; esac
     status "$job" 2>/dev/null | grep -q 'start/running' || continue

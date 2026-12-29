@@ -32,7 +32,10 @@ i=0
 while [ $i -lt "${PRESSES:-0}" ]; do echo "goingToScreenSaver 2 "; i=$((i + 1)); done
 exec /bin/sleep 20
 E
-printf '#!/bin/sh\necho "$1 start/running, process 1"\n' >"$bin/status"
+cat >"$bin/status" <<'E'
+#!/bin/sh
+grep -qx "stop $1" "$CALLS" && echo "$1 stop/waiting" || echo "$1 start/running, process 1"
+E
 printf '#!/bin/sh\nexit 1\n' >"$bin/pidof"
 printf '#!/bin/sh\nexit 0\n' >"$bin/sleep"
 printf '#!/bin/sh\necho "chpst $*" >>"$CALLS"\nshift 2\nexec "$@"\n' >"$bin/chpst"
@@ -71,6 +74,8 @@ check 'the interface stops only after the firewall is up' \
     '[ "$(line "iptables -I OUTPUT 1")" -lt "$(line "stop lab126_gui")" ]'
 check 'the app runs in the network group' 'grep -q "chpst -u 0:7331 ./verso" "$CALLS"'
 check 'closing the app brings the interface back' '[ $code -eq 0 ] && [ "$(tail -n 1 "$CALLS")" = "start lab126_gui" ]'
+check 'what the interface needs is running before it starts' \
+    'grep -q "^stop appmgrd$" "$CALLS" && [ "$(line "^start appmgrd")" -lt "$(line "^start lab126_gui")" ]'
 check 'the Wi-Fi check is skipped only while the app runs' \
     'grep -q probe-off "$UNKINDLE_US/verso/verso.log" && [ ! -e "$UNKINDLE_US/WIFI_NO_NET_PROBE" ]'
 check 'the Wi-Fi service restarts after the firewall is up' \
@@ -104,13 +109,14 @@ launch koreader
 check 'an app that is not installed changes nothing' '[ $code -ne 0 ] && [ ! -s "$CALLS" ]'
 
 fresh
-printf 'app = verso \r\nnetwork = off\r\nkeep = tmd rcm\r\nalso_stop = btfd\r\n' >"$UNKINDLE_US/unkindle/unkindle.conf"
+printf 'app = verso \r\nnetwork = off\r\nkeep = tmd rcm\r\nalso_stop = btfd x\r\n' >"$UNKINDLE_US/unkindle/unkindle.conf"
 launch
 check 'network = off blocks the app and turns Wi-Fi off' \
     'grep -q "chpst -u 0:0 ./verso" "$CALLS" && grep -q "wirelessEnable 0" "$CALLS"'
 check 'jobs listed in keep are left running' \
     '! grep -qE "^stop (tmd|rcm)$" "$CALLS" && grep -q "^stop archive$" "$CALLS"'
 check 'jobs listed in also_stop are stopped' 'grep -q "^stop btfd$" "$CALLS"'
+check 'what the power button needs is never stopped' '! grep -q "^stop x$" "$CALLS"'
 
 printf 'app = verso\nstrip = light\n' >"$UNKINDLE_US/unkindle/unkindle.conf"
 launch

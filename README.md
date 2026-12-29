@@ -77,8 +77,8 @@ Edit `unkindle/unkindle.conf` on the Kindle.
 | Setting | Choices |
 |---|---|
 | `app` | `verso`, `koreader`, `custom`, or any file you add to `apps/` |
-| `strip` | `light` stops only the interface, `standard` also stops background jobs |
-| `keep`, `also_stop` | Exceptions, by job name |
+| `strip` | `light` stops only the interface, `standard` also stops background jobs, `full` also stops what only the interface uses |
+| `keep`, `also_stop` | Exceptions, by job name. `also_stop = btfd` turns off Bluetooth |
 | `network` | `app` lets only your app online, `off` blocks everything and turns Wi-Fi off |
 
 To run your own app, fill in `unkindle/apps/custom.sh`.
