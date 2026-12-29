@@ -170,6 +170,8 @@ drive_shared() {
 # Lets the computer have the drive, and returns once it has given it back. Returns 1 if nothing took it, as with a
 # charger. volumd does the work, and needs none of the stock interface.
 share_drive() {
+    # An app that gets this far has started well. autostart.sh cannot note that while the drive is away.
+    rm -f "$HOME_DIR/failed-starts"
     # The drive cannot be let go while anything is using it, this script included.
     cd /
     sync

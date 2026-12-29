@@ -74,5 +74,7 @@ while [ "$waited" -lt 90 ]; do
     sleep 1
     waited=$((waited + 1))
 done
+# A computer may have the drive just now.
+while [ ! -d "$HOME_DIR" ] && kill -0 "$pid" 2>/dev/null; do sleep 1; done
 rm -f "$FAILS"
 log "Unkindle is up"
