@@ -241,6 +241,8 @@ share_drive() {
     usb_page_on
     lipc-set-prop com.lab126.powerd preventScreenSaver 0 2>/dev/null
     log "the drive is back after $waited seconds"
+    # Where a computer can read it the next time.
+    cp -f "$LOG" "$HOME_DIR/unkindle.log" 2>/dev/null
     return 0
 }
 
