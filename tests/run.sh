@@ -179,6 +179,19 @@ DRIVE=taken launch
 check 'an app can draw what is shown while a computer has the drive' \
     'grep -q "^show-picture" "$CALLS" && ! grep -q "^eips.*your computer" "$CALLS"'
 
+export UNKINDLE_UDC="$tmp/udc"
+mkdir -p "$UNKINDLE_UDC/usb"
+for state in powered configured; do
+    fresh '[ -e "$CALLS.drive" ] && exit 5; : >"$UNKINDLE_RUN/drawn"; echo picture >"$UNKINDLE_RUN/connected"; exit 0'
+    printf '#!/bin/sh\necho show-picture >>"$CALLS"\n' >"$UNKINDLE_US/unkindle/show-picture"
+    rm -f "$CALLS.drive"
+    echo "$state" >"$UNKINDLE_UDC/usb/state"
+    DRIVE=taken launch
+    [ "$state" = configured ] && wanted=1 || wanted=0
+    check "with USB $state, it says connected $wanted times" '[ "$(grep -c "^show-picture" "$CALLS")" = "$wanted" ]'
+done
+rm -rf "$UNKINDLE_UDC"
+
 fresh '[ -e "$CALLS.drive" ] && exit 5; exit 0'
 export DRIVE=taken
 rm -f "$CALLS.drive"

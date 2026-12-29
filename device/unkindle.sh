@@ -170,6 +170,9 @@ drive_shared() {
     [ -n "$state" ] && [ "$state" != 0 ]
 }
 
+# What the kernel says about USB. "configured" is a computer that has answered. Nothing where it does not say.
+usb_state() { cat "${UNKINDLE_UDC:-/sys/class/udc}"/*/state 2>/dev/null | head -n 1; }
+
 # Lets the computer have the drive, and returns once it has given it back. Returns 1 if nothing took it, as with a
 # charger. volumd does the work, and needs none of the stock interface.
 # Amazon has a full-screen page for a Kindle in a computer, which would cover the app's own. blanket draws it, and is needed
@@ -212,12 +215,22 @@ share_drive() {
         sleep 1
         waited=$((waited + 1))
     done
-    log "the computer has the drive after $waited seconds"
-    "$RUN/show-picture" "$RUN/connected" 2>/dev/null || drew_it || say "Connected to your computer." "Eject the Kindle there to go back to reading."
-    log "USB is $(cat /sys/class/udc/*/state 2>/dev/null)"
+    log "volumd shares the drive after $waited seconds"
     unplugged=0
+    answered=""
+    usb=none
     while drive_shared; do
-        # volumd says it is shared even when no computer answered, and then never hears of the end.
+        # volumd can say so before a computer has answered, or when none ever does.
+        now=$(usb_state)
+        [ "$now" = "$usb" ] || log "USB is ${now:-not known}"
+        usb=$now
+        case "$answered$usb" in "" | configured)
+            answered=yes
+            log "the computer has the drive"
+            "$RUN/show-picture" "$RUN/connected" 2>/dev/null || drew_it || say "Connected to your computer." "Eject the Kindle there to go back to reading."
+            ;;
+        esac
+        # Without an answer, volumd never hears of the end either.
         if cable_in; then unplugged=0; else unplugged=$((unplugged + 1)); fi
         case "$unplugged" in
             5)
