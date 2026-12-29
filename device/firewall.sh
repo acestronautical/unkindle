@@ -24,6 +24,8 @@ block() {
     fi
     "$ipt" -A $CHAIN -m owner --gid-owner "$GID" -j ACCEPT ||
         echo "this Kindle cannot match by group; the app will be offline too"
+    # Counted by themselves, as most of what is stopped is software looking up addresses. The next rule stops these too.
+    "$ipt" -A $CHAIN -p udp --dport 53 -j REJECT 2>/dev/null
     # Rejecting makes blocked programs fail at once instead of retrying into silence.
     "$ipt" -A $CHAIN -j REJECT || "$ipt" -A $CHAIN -j DROP || return 1
     "$ipt" -C OUTPUT -j $CHAIN 2>/dev/null && "$ipt" -D OUTPUT -j $CHAIN
