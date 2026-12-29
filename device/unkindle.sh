@@ -214,7 +214,24 @@ share_drive() {
     done
     log "the computer has the drive after $waited seconds"
     "$RUN/show-picture" "$RUN/connected" 2>/dev/null || drew_it || say "Connected to your computer." "Eject the Kindle there to go back to reading."
-    while drive_shared; do sleep 1; done
+    log "USB is $(cat /sys/class/udc/*/state 2>/dev/null)"
+    unplugged=0
+    while drive_shared; do
+        # volumd says it is shared even when no computer answered, and then never hears of the end.
+        if cable_in; then unplugged=0; else unplugged=$((unplugged + 1)); fi
+        case "$unplugged" in
+            5)
+                log "the cable is gone, but the drive is not back"
+                lipc-send-event com.lab126.hal usbUnconfigured 2>/dev/null
+                ;;
+            30)
+                log "the drive does not come back: restarting the Kindle"
+                sync
+                reboot
+                ;;
+        esac
+        sleep 1
+    done
     waited=0
     while [ ! -d "$APP_DIR" ] && [ "$waited" -lt 60 ]; do
         sleep 1

@@ -18,7 +18,7 @@ bin="$tmp/bin"
 mkdir -p "$bin"
 PATH="$bin:$PATH"
 
-for name in iptables ip6tables stop start killall lipc-set-prop lipc-send-event eips; do
+for name in iptables ip6tables stop start killall lipc-set-prop lipc-send-event eips reboot; do
     cat >"$bin/$name" <<'E'
 #!/bin/sh
 echo "${0##*/} $*" >>"$CALLS"
@@ -32,7 +32,14 @@ case "$*" in
     *battLevel*) echo "${BATTERY:-80}" ;;
     *blanket*) echo "splash screensaver usb" ;;
     # DRIVE: what a computer does with the drive. "taken" has it for a moment, after volumd was let go.
+    # "stuck" is a cable that is pulled out without volumd noticing.
     *driveModeState*)
+        if [ "$DRIVE" = stuck ]; then
+            grep -q "killall -CONT volumd" "$CALLS" || { echo 0; exit; }
+            echo 0 >"$UNKINDLE_SUPPLY/charger/online"
+            grep -q usbUnconfigured "$CALLS" && echo 0 || echo 1
+            exit
+        fi
         [ "$DRIVE" = taken ] && grep -q "killall -CONT volumd" "$CALLS" || { echo 0; exit; }
         echo x >>"$CALLS.drive"
         [ "$(wc -l <"$CALLS.drive")" -le 4 ] && echo 1 || echo 0
@@ -184,6 +191,12 @@ check 'a computer gets the drive without the stock interface' \
     'grep -q "the computer has the drive" "$UNKINDLE_US/unkindle/unkindle.log" && [ "$(line "^killall -CONT volumd")" -lt "$(line "^start lab126_gui")" ]'
 check 'ejecting it opens the app again' \
     '[ "$(grep -c "^chpst" "$CALLS")" -eq 4 ] && grep -q "Connected to your computer" "$CALLS"'
+
+fresh 'grep -q usbUnconfigured "$CALLS" && exit 5; exit 0'
+DRIVE=stuck launch
+check 'pulling the cable out brings the app back, even when volumd does not notice' \
+    'grep -q "^chpst" "$CALLS" && [ "$(grep -c "^chpst" "$CALLS")" -gt 1 ] && ! grep -q "^reboot" "$CALLS"'
+cable 1
 
 fresh 'rm -f verso; exit 0'
 rm -f "$CALLS.drive"
