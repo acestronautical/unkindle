@@ -73,8 +73,8 @@ function start() {
   const supported = demo || "showDirectoryPicker" in window;
   show(0, `
     <h1>Make your Kindle just an e-reader</h1>
-    <p>Unkindle shuts down Amazon's software on a jailbroken Kindle, keeps it off the internet, and starts straight into
-      the reading app you choose. You can go back to the normal Kindle at any time.</p>
+    <p>Unkindle shuts down Amazon's software on a jailbroken Kindle and starts straight into the reading app you choose.
+      Your app can use the internet. Amazon's software cannot. You can go back to the normal Kindle at any time.</p>
     ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kindle inside your browser. Nothing real is changed.</div>` : ""}
     <div class="box warn">
       <p><strong>This is experimental, and it is your risk.</strong> Changing how a Kindle starts could stop it working.
