@@ -30,6 +30,7 @@ cat >"$bin/lipc-get-prop" <<'E'
 #!/bin/sh
 case "$*" in
     *battLevel*) echo "${BATTERY:-80}" ;;
+    *blanket*) echo "splash screensaver usb" ;;
     # DRIVE: what a computer does with the drive. "taken" has it for a moment, after volumd was let go.
     *driveModeState*)
         [ "$DRIVE" = taken ] && grep -q "killall -CONT volumd" "$CALLS" || { echo 0; exit; }
@@ -164,10 +165,21 @@ launch
 check 'with a charger the app is not left waiting for a computer' \
     '[ "$(grep -c "^chpst" "$CALLS")" -eq 3 ] && grep -q "no computer took the drive" "$UNKINDLE_US/unkindle/unkindle.log"'
 
+fresh '[ -e "$CALLS.drive" ] && exit 5; : >"$UNKINDLE_RUN/drawn"; echo picture >"$UNKINDLE_RUN/connected"; exit 0'
+printf '#!/bin/sh\n[ "$(cat "$1")" = picture ] && echo show-picture >>"$CALLS"\n' >"$UNKINDLE_US/unkindle/show-picture"
+rm -f "$CALLS.drive"
+DRIVE=taken launch
+check 'an app can draw what is shown while a computer has the drive' \
+    'grep -q "^show-picture" "$CALLS" && ! grep -q "^eips.*your computer" "$CALLS"'
+
 fresh '[ -e "$CALLS.drive" ] && exit 5; exit 0'
 export DRIVE=taken
 rm -f "$CALLS.drive"
 launch
+check 'the page Amazon has for this is away only for as long' \
+    '[ "$(line "blanket unload usb")" -lt "$(line "^killall -CONT volumd")" ] && [ "$(line "blanket load usb")" -gt "$(line "^killall -CONT volumd")" ] &&
+        [ "$(grep -c "blanket load usb" "$CALLS")" = "$(grep -c "blanket unload usb" "$CALLS")" ]'
+check 'a message says so when the app draws nothing' 'grep -q "^eips.*Connected to your computer" "$CALLS"'
 check 'a computer gets the drive without the stock interface' \
     'grep -q "the computer has the drive" "$UNKINDLE_US/unkindle/unkindle.log" && [ "$(line "^killall -CONT volumd")" -lt "$(line "^start lab126_gui")" ]'
 check 'ejecting it opens the app again' \

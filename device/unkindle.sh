@@ -39,6 +39,8 @@ if [ "$(dirname "$0")" != "$RUN" ]; then
     # It uses the Kindle's own libraries, which changed type in firmware 5.16.3.
     if [ -e "$LOADER" ]; then stub=kaf-stub; else stub=kaf-stub-soft; fi
     cp -f "$HOME_DIR/$stub" "$RUN/kaf-stub" || exit 1
+    # Only makes things look better, so it may be missing.
+    cp -f "$HOME_DIR/show-picture" "$RUN/" 2>/dev/null && chmod 755 "$RUN/show-picture"
     chmod 755 "$RUN/unkindle.sh" "$RUN/firewall.sh" "$RUN/kaf-stub" "$RUN/power-presses"
     exec "$RUN/unkindle.sh" "$@"
 fi
@@ -146,7 +148,8 @@ cable_in() {
     return 1
 }
 
-# Whether the app has just left a picture that says all this better. It makes this file to say so.
+# Whether the app has just left a picture that says all this better. It makes this file to say so. It can leave another in
+# "connected", for once the computer has the drive. See show-picture.c.
 drew_it() { [ -e "$RUN/drawn" ]; }
 
 # say LINE LINE: on the screen, for when no app is there to draw.
@@ -169,6 +172,19 @@ drive_shared() {
 
 # Lets the computer have the drive, and returns once it has given it back. Returns 1 if nothing took it, as with a
 # charger. volumd does the work, and needs none of the stock interface.
+# Amazon has a full-screen page for a Kindle in a computer, which would cover the app's own. blanket draws it, and is needed
+# for other things, so only that part of it goes, and comes back afterwards.
+USB_PAGE_OFF=""
+usb_page_off() {
+    case "$(lipc-get-prop com.lab126.blanket load 2>/dev/null)" in
+        *usb*) lipc-set-prop com.lab126.blanket unload usb 2>/dev/null && USB_PAGE_OFF=1 ;;
+    esac
+}
+usb_page_on() {
+    [ -n "$USB_PAGE_OFF" ] && lipc-set-prop com.lab126.blanket load usb 2>/dev/null
+    USB_PAGE_OFF=""
+}
+
 share_drive() {
     # An app that gets this far has started well. autostart.sh cannot note that while the drive is away.
     rm -f "$HOME_DIR/failed-starts"
@@ -177,6 +193,7 @@ share_drive() {
     sync
     drew_it || say "Connecting to your computer." "This takes a few seconds."
     log "sharing the drive"
+    usb_page_off
     lipc-set-prop com.lab126.powerd preventScreenSaver 1 2>/dev/null
     killall -CONT volumd 2>/dev/null
     waited=0
@@ -184,6 +201,7 @@ share_drive() {
         if [ "$waited" -ge 30 ] || ! cable_in; then
             log "no computer took the drive within $waited seconds"
             killall -STOP volumd 2>/dev/null
+            usb_page_on
             lipc-set-prop com.lab126.powerd preventScreenSaver 0 2>/dev/null
             return 1
         fi
@@ -195,7 +213,7 @@ share_drive() {
         waited=$((waited + 1))
     done
     log "the computer has the drive after $waited seconds"
-    drew_it || say "Connected to your computer." "Eject the Kindle there to go back to reading."
+    "$RUN/show-picture" "$RUN/connected" 2>/dev/null || drew_it || say "Connected to your computer." "Eject the Kindle there to go back to reading."
     while drive_shared; do sleep 1; done
     waited=0
     while [ ! -d "$APP_DIR" ] && [ "$waited" -lt 60 ]; do
@@ -203,6 +221,7 @@ share_drive() {
         waited=$((waited + 1))
     done
     killall -STOP volumd 2>/dev/null
+    usb_page_on
     lipc-set-prop com.lab126.powerd preventScreenSaver 0 2>/dev/null
     log "the drive is back after $waited seconds"
     return 0
@@ -224,6 +243,7 @@ restore() {
     lipc-set-prop com.lab126.powerd preventScreenSaver 0 2>/dev/null
     [ -n "$NO_PROBE_MADE" ] && rm -f "$US/WIFI_NO_NET_PROBE"
     log "starting the stock interface"
+    usb_page_on
     killall kaf-stub 2>/dev/null
     [ "$FL_AUTO" = 1 ] && lipc-set-prop com.lab126.powerd flAuto 1 2>/dev/null
     for job in $INTERFACE_SERVICES; do
@@ -298,7 +318,7 @@ while [ "$starts" -lt 8 ]; do
     starts=$((starts + 1))
     began=$(date +%s)
     log "starting $APP_NAME"
-    rm -f "$RUN/drawn"
+    rm -f "$RUN/drawn" "$RUN/connected"
     chpst -u "0:$gid" "$APP_CMD" >>"$APP_LOG" 2>&1 &
     APP_PID=$!
     wait "$APP_PID"

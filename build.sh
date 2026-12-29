@@ -22,7 +22,7 @@ for kind in hf:kaf-stub :kaf-stub-soft; do
         -Wl,-z,lazy src/kaf-stub.c -Lbuild -llipc -o "dist/unkindle/${kind#*:}"
 done
 # These carry everything they need, so one build runs on both.
-for name in page-key-held power-presses; do
+for name in page-key-held power-presses show-picture; do
     "$zig" cc -target arm-linux-musleabihf $cpu -static -O2 -s "src/$name.c" -o "dist/unkindle/$name"
 done
 echo "Built dist/unkindle"
