@@ -258,6 +258,10 @@ auto
 check 'failed starts are counted' '[ "$(cat "$UNKINDLE_US/$fails")" = 2 ]'
 auto
 check 'after two failed starts it stays in the stock interface' '[ ! -s "$CALLS" ]'
+auto
+check 'the restart after that tries again' '[ -s "$CALLS" ] && [ "$(cat "$UNKINDLE_US/$fails")" = 2 ]'
+auto
+check 'if that fails too it stays in the stock interface again' '[ ! -s "$CALLS" ]'
 
 fresh
 held 1

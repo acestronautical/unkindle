@@ -51,7 +51,10 @@ fi
 fails=$(cat "$FAILS" 2>/dev/null)
 case "$fails" in '' | *[!0-9]*) fails=0 ;; esac
 if [ "$fails" -ge 2 ]; then
-    log "the last $fails starts failed; staying in the stock interface. Delete unkindle/failed-starts to try again"
+    # Only this time, so nothing has to be repaired by hand. If the next start fails too, the one after it is like this again.
+    echo 1 >"$FAILS"
+    sync
+    log "the last starts failed; staying in the stock interface until the next restart, which tries again"
     exit 0
 fi
 # Counted before trying, so a freeze or restart counts too.

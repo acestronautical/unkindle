@@ -93,8 +93,10 @@ This lasts until the next restart. Then your app opens again.
 | While the Kindle starts | Hold a page button until the home screen has been up for 15 seconds |
 | Nothing responds | Hold the power button for about 40 seconds to restart |
 
-Amazon's interface loads from nothing, so it takes a minute or two to appear. If the app closes three times in a row as
-soon as it opens, or two starts in a row fail, Unkindle gives up and leaves you in Amazon's interface.
+Amazon's interface loads from nothing, so it takes a minute or two to appear.
+
+**If something is broken, you end up in Amazon's interface.** That happens when the app closes three times in a row as soon
+as it opens. If two starts in a row fail, Unkindle also sits out the next restart, and tries again at the one after.
 
 ## Uninstalling
 
