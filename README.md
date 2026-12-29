@@ -11,6 +11,9 @@ starts the reading app you choose.
 
 Unkindle is not connected to Amazon. Kindle is a trademark of Amazon.
 
+**[Set up your Kindle](https://acestronautical.github.io/unkindle/)** from Chrome or Edge on a computer. No SSH or terminal needed.
+The same page takes Unkindle off again.
+
 ## What it does
 
 - **Stops Amazon's interface**: home screen, store and ads. They are shut down, not hidden.
@@ -118,7 +121,7 @@ To run your own app, fill in `unkindle/apps/custom.sh`.
 
 - Block Amazon's software from the first second, not only once the Kindle has started
 - Stopping more of Amazon's software
-- Publish the setup page below, once it has been tried on a real Kindle
+- Install from the Kindle itself, without a computer
 
 Unkindle does three things: install an app, start it, and stop what it does not need. Features inside the
 reading apps belong in those apps.

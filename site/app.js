@@ -98,7 +98,7 @@ function start() {
           <a href="files/by-hand-verso.zip">With Verso</a> · <a href="files/by-hand-koreader.zip">With KOReader</a></p>
       </div>`}
     <label class="check"><input type="checkbox" id="agree"><span>I understand the risk and want to go on</span></label>`,
-  supported ? [["Start", connect, "main"]] : []);
+  supported ? [["Set up a Kindle", () => connect(), "main"], ["Go back to the normal Kindle", () => connect(true)]] : []);
   const button = $(".buttons button");
   if (!button) return;
   button.disabled = true;
@@ -117,10 +117,13 @@ async function pick() {
   await route();
 }
 
-function connect() {
+/** `back`: to remove or change Unkindle, not to set it up. */
+function connect(back = false) {
   show(1, `
     <h1>Connect your Kindle</h1>
+    ${back ? `<p>This is for a Kindle that already has Unkindle. You can remove it or change its settings on the next screen.</p>` : ""}
     <ol>
+      ${back ? "<li><strong>Close the reading app</strong>, or press the power button five times quickly, and wait for the normal home screen.</li>" : ""}
       <li>Wake the Kindle and plug it into this computer.</li>
       <li>Wait until it appears as a drive called <strong>Kindle</strong>.</li>
       <li>Click the button, choose that drive, and allow this page to change it.</li>
@@ -133,7 +136,17 @@ function connect() {
         <li>Newer Kindles, from about 2024, connect in a way browsers cannot use. This page does not support them yet.</li>
       </ul>
     </details>`,
-  [["Choose the Kindle", pick, "main"], ["Back", start]]);
+  [["Choose the Kindle", async () => {
+    await pick();
+    if (back && !kindle.installed) notInstalled();
+  }, "main"], ["Back", start]]);
+}
+
+function notInstalled() {
+  show(1, `
+    <h1>Unkindle is not on this Kindle</h1>
+    <p>There is nothing to remove. If it still starts into a reading app, restart it by holding the power button for about 40 seconds.</p>`,
+  [["Set up this Kindle", route, "main"], ["Choose another Kindle", () => connect(true)]]);
 }
 
 /** Goes to wherever this Kindle has got to. */
@@ -145,7 +158,7 @@ async function route() {
       <h1>This Kindle's software is too old</h1>
       <p>It has firmware ${esc(kindle.firmware)}. Unkindle needs ${MIN_FIRMWARE} or later. Nothing was changed.</p>
       <p>Take care: updating can remove a jailbreak. Read the <a href="${JAILBREAK}" target="_blank" rel="noopener">jailbreak guide</a> first.</p>`,
-    [["Choose another Kindle", connect]]);
+    [["Choose another Kindle", () => connect()]]);
   }
   return kindle.startup === "check" ? waitForCheck() : beforeCheck();
 }
@@ -245,8 +258,8 @@ function manage() {
   show(3, `
     <h1>Unkindle is on this Kindle</h1>
     <p>It is set up with <strong>${esc(app)}</strong>, and ${on ? "starts with the Kindle" : "does <strong>not</strong> start with the Kindle"}.</p>
-    <h2>Remove Unkindle</h2>
-    <p>This takes Unkindle off the drive. Your books stay. After the next restart the Kindle is back to normal.</p>
+    <h2>Go back to the normal Kindle</h2>
+    <p>This removes Unkindle completely. Your books stay. After the next restart, the Kindle is as it was before.</p>
     <label class="check"><input type="checkbox" id="apps"><span>Also delete Verso and KOReader</span>
       <small>This includes their highlights, notes and reading positions.</small></label>`,
   [["Change or update", () => {
@@ -256,7 +269,7 @@ function manage() {
     if (["app", "off"].includes(s.network)) choice.network = s.network;
     choice.bluetooth = !(s.also_stop || "").split(/\s+/).includes("btfd");
     choose();
-  }, "main"], ["Remove Unkindle", async () => {
+  }], ["Remove Unkindle", async () => {
     await uninstall(drive, { apps: $("#apps").checked });
     removed();
   }]]);
@@ -382,7 +395,7 @@ function done() {
       <ul>
         <li><strong>At any time:</strong> close ${esc(name)}, or press the power button five times quickly. This works even if it is frozen.</li>
         ${kindle.check?.page_buttons === "no" ? "" : `<li><strong>While it starts:</strong> hold a page button from the startup picture until the home screen has been up for 15 seconds.</li>`}
-        <li><strong>For good:</strong> plug it in, and use this page to remove Unkindle, or delete <code>emergency.sh</code> from the drive.</li>
+        <li><strong>For good:</strong> come back to this page and choose <strong>Go back to the normal Kindle</strong>. Or delete <code>emergency.sh</code> from the drive.</li>
       </ul>
       <p>If it fails to start twice in a row, it stops trying by itself.</p>
     </div>

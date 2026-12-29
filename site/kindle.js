@@ -236,7 +236,9 @@ export async function install(drive, choice, files, progress) {
 /** Takes Unkindle off again. Books are never touched; the apps hold reading data, so they go only if asked. */
 export async function uninstall(drive, { apps }) {
   const { startup } = await inspect(drive);
-  if (startup === "unkindle" || startup === "check") await drive.remove("emergency.sh");
-  for (const path of ["unkindle", CHECK_FILE, "WIFI_NO_NET_PROBE", "UNKINDLE_OFF"]) await drive.remove(path);
-  if (apps) for (const { folder } of Object.values(APPS)) await drive.remove(folder);
+  const paths = ["unkindle", CHECK_FILE, "WIFI_NO_NET_PROBE", "UNKINDLE_OFF"];
+  if (startup === "unkindle" || startup === "check") paths.unshift("emergency.sh");
+  if (apps) paths.push(...Object.values(APPS).map((app) => app.folder));
+  // Macs put a ._ file beside everything a browser copies to the drive.
+  for (const path of paths) for (const name of [path, `._${path}`]) await drive.remove(name);
 }

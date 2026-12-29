@@ -64,6 +64,11 @@ esac
 APP_RESTART_CODES=""
 app_prepare() { :; }
 . "$HOME_DIR/apps/$APP.sh"
+# Macs put a ._ file beside everything a browser copies to the drive.
+if [ -e "$US/._unkindle" ]; then
+    find "$HOME_DIR" "$APP_DIR" -name '._*' -type f -exec rm -f {} \;
+    rm -f "$US/._unkindle" "$US/._emergency.sh" "$US/._${APP_DIR##*/}"
+fi
 [ -f "$APP_DIR/$APP_CMD" ] || fail "$APP_NAME is not installed in $APP_DIR"
 pidof "$APP_PROCESS" >/dev/null && fail "$APP_NAME is already running; close it first"
 # Only Amazon's interface can ask for the passcode, so waking up would be impossible.
@@ -125,7 +130,6 @@ restore() {
     [ -n "$NO_PROBE_MADE" ] && rm -f "$US/WIFI_NO_NET_PROBE"
     log "starting the stock interface"
     killall kaf-stub 2>/dev/null
-    killall -CONT volumd 2>/dev/null
     [ "$FL_AUTO" = 1 ] && lipc-set-prop com.lab126.powerd flAuto 1 2>/dev/null
     for job in $INTERFACE_SERVICES; do
         status "$job" 2>/dev/null | grep -q 'stop/waiting' && start "$job" >/dev/null 2>&1
@@ -133,6 +137,9 @@ restore() {
     cd / && start lab126_gui >>"$LOG" 2>&1
     rm -f "$RUN/pid"
     cp -f "$LOG" "$HOME_DIR/unkindle.log" 2>/dev/null
+    sync
+    # Last: with a computer plugged in, it takes /mnt/us away at once.
+    killall -CONT volumd 2>/dev/null
 }
 
 trap restore EXIT

@@ -73,7 +73,7 @@ launch
 check 'the interface stops only after the firewall is up' \
     '[ "$(line "iptables -I OUTPUT 1")" -lt "$(line "stop lab126_gui")" ]'
 check 'the app runs in the network group' 'grep -q "chpst -u 0:7331 ./verso" "$CALLS"'
-check 'closing the app brings the interface back' '[ $code -eq 0 ] && [ "$(tail -n 1 "$CALLS")" = "start lab126_gui" ]'
+check 'closing the app brings the interface back' '[ $code -eq 0 ] && [ "$(tail -n 2 "$CALLS" | tr "\n" ";")" = "start lab126_gui;killall -CONT volumd;" ]'
 check 'what the interface needs is running before it starts' \
     'grep -q "^stop appmgrd$" "$CALLS" && [ "$(line "^start appmgrd")" -lt "$(line "^start lab126_gui")" ]'
 check 'the Wi-Fi check is skipped only while the app runs' \
@@ -81,10 +81,14 @@ check 'the Wi-Fi check is skipped only while the app runs' \
 check 'the Wi-Fi service restarts after the firewall is up' \
     '[ "$(line "iptables -I OUTPUT 1")" -lt "$(line "start wifid")" ]'
 check 'auto brightness goes back on' 'grep -q "flAuto 1" "$CALLS"'
+check 'the log is saved' '[ -s "$UNKINDLE_US/unkindle/unkindle.log" ]'
 check 'Verso starts already set up' 'grep -q "\"setup_done\": true" "$UNKINDLE_US/verso/data/settings.json"'
 
 echo mine >"$UNKINDLE_US/verso/data/settings.json"
+touch "$UNKINDLE_US/._unkindle" "$UNKINDLE_US/._Books" "$UNKINDLE_US/verso/._verso" "$UNKINDLE_US/unkindle/apps/._verso.sh"
 launch
+check 'only its own ._ files are cleaned up' \
+    '[ -e "$UNKINDLE_US/._Books" ] && [ -z "$(find "$UNKINDLE_US/verso" "$UNKINDLE_US/unkindle" "$UNKINDLE_US/._unkindle" -name "._*" 2>/dev/null)" ]'
 check 'existing Verso settings are kept' '[ "$(cat "$UNKINDLE_US/verso/data/settings.json")" = mine ]'
 
 fresh 'exit 3'
@@ -136,7 +140,7 @@ fresh 'trap "" TERM; i=0; while [ $i -lt 100 ]; do /bin/sleep 0.1; i=$((i + 1));
 export PRESSES=5
 launch
 check 'five quick power presses rescue a frozen app' \
-    '[ "$(tail -n 1 "$CALLS")" = "start lab126_gui" ] && grep -q "five quick" "$UNKINDLE_US/unkindle/unkindle.log"'
+    'grep -q "^start lab126_gui" "$CALLS" && grep -q "five quick" "$UNKINDLE_US/unkindle/unkindle.log"'
 
 fresh '/bin/sleep 2'
 export PRESSES=4
