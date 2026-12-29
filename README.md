@@ -24,15 +24,13 @@ first, [try it with a pretend Kindle](https://acestronautical.github.io/unkindle
 
 ## How it works
 
-**While you read, Amazon's interface is not running.** It is shut down, not hidden behind your app.
-
 1. **The Kindle starts**, and Amazon's interface loads as it always does.
 2. **Unkindle shuts it down**, blocks Amazon's software from the internet, and opens your app.
 3. **You read.** Of Amazon's software, only the parts the hardware needs are left: power, screen, USB, Bluetooth and Wi-Fi.
 4. **If your app closes or crashes, it opens again.** Amazon's interface stays off until you ask for it.
 
-Nothing of Amazon's is deleted, which is what makes uninstalling possible. Unkindle gets its turn because the jailbreak runs
-a file called `emergency.sh` from the Kindle's drive at each start.
+Nothing of Amazon's is deleted. The jailbreak runs a file called `emergency.sh` from the Kindle's drive at each start, which
+starts Unkindle.
 
 ## What you need
 
@@ -43,15 +41,15 @@ a file called `emergency.sh` from the Kindle's drive at each start.
 - **No passcode.** Only Amazon's interface can ask for it, so Unkindle does not start while one is set.
 - **A copy of your books**, just in case.
 
-## Which app?
+## Apps
 
 | | [Kuiwi](https://github.com/acestronautical/kuiwi) | [Verso](https://github.com/ShaderCompilation/Verso) | [KOReader](https://github.com/koreader/koreader) |
 |---|---|---|---|
-| Good for | A calm reader made for Unkindle, with a web browser | A clean, simple reader | Every feature and setting |
-| Opens | EPUB, MOBI, AZW3, FB2 | EPUB, PDF, FB2, comics | All of those, plus DjVu and more |
+| Good for | Made for Unkindle, with a web browser | Simple reading | The most features |
+| Opens | EPUB, MOBI, AZW3, FB2, HTML | EPUB, PDF, FB2, comics | All of those, plus DjVu and more |
 | Kindles | **Oasis 2 and 3 only, so far** | All below | All below |
 
-The setup page suggests Kuiwi where it works, and Verso elsewhere. Kuiwi is new, and by the same author as Unkindle.
+The setup page suggests Kuiwi where it works, and Verso elsewhere.
 
 You can switch at any time, or use an app of your own. Books bought from Amazon are usually locked to its software, and
 none of these apps open those.
@@ -66,11 +64,10 @@ none of these apps open those.
 | Paperwhite 5 and later, Basic (2024), Scribe | No, everything stays offline | May work, not tried yet |
 | Anything else | | Unknown |
 
-"Should work" means we looked inside Amazon's software for that model and found everything Unkindle needs. Nobody has run
-it there yet. **Your app online** depends on whether the Kindle's firewall can let one app through and block the rest.
+"Should work" means that model's software has everything Unkindle needs, but nobody has tried it. **Your app online** depends
+on whether the Kindle's firewall can let one app through.
 
-**Please [tell us how it went](../../discussions/new?category=device-reports)**, whether it worked or not. That is how
-this table grows.
+**Please [say how it went](../../discussions/new?category=device-reports)**, whether it worked or not.
 
 ## Adding books
 
@@ -85,8 +82,7 @@ interface stays off. Eject it to go back to reading.
 the Kindle connected, click the arrow beside **Device**, choose **Configure this device**, tick **EPUB** and move it to the
 top.
 
-**Over Wi-Fi:** in Kuiwi, download books with the web browser. In Verso, look for Transfer or Calibre, and in KOReader for
-Calibre.
+**Over Wi-Fi:** in Kuiwi, open Settings, Extras. In Verso, look for Transfer or Calibre, and in KOReader for Calibre.
 
 ## Switching back to Amazon's interface
 
@@ -98,7 +94,7 @@ This lasts until the next restart. Then your app opens again.
 | While the Kindle starts | Hold a page button until the home screen has been up for 15 seconds |
 | Nothing responds | Hold the power button for about 40 seconds to restart |
 
-Amazon's interface loads from nothing, so it takes a minute or two to appear.
+It takes a minute or two to appear.
 
 **If something is broken, you end up in Amazon's interface.** That happens when the app closes three times in a row as soon
 as it opens. If three starts in a row fail, Unkindle sits out the next restart, and then tries at every other one. Once a
@@ -114,7 +110,6 @@ the Kindle's drive and restart. That stops Unkindle from starting, but leaves it
 
 - **Unplug the Kindle before you restart it.** While a computer has its drive, Unkindle cannot start, and you get
   Amazon's interface.
-- **Starting takes a minute or two**, and so does switching back, because Amazon's interface is slow to load.
 - **Until your app appears, Amazon's software can use Wi-Fi.** Turn on airplane mode before a restart to prevent that.
 - **To join a new Wi-Fi network,** use Kuiwi's settings. With other apps, and to pair a Bluetooth remote, switch back to
   Amazon's interface for a moment. It remembers them.
@@ -131,18 +126,12 @@ The setup page covers most of these. They are in `unkindle/unkindle.conf` on the
 | `keep`, `also_stop` | Exceptions, by job name. `also_stop = btfd` turns off Bluetooth |
 | `network` | `app` lets only your app online, `off` blocks everything and turns Wi-Fi off |
 
-Verso starts with its own setup already done and update checks off. No app can update itself under Unkindle yet, so run
-the setup page again for a newer version. Your reading data is kept.
+Verso starts with its own setup already done and update checks off. Kuiwi 1.1 and later can update
+itself. For other apps, run the setup page again. Your reading data is kept.
 
 If something goes wrong, `unkindle/unkindle.log` and `unkindle/autostart.log` say what happened.
 
-## Planned
-
-- Installing from the Kindle itself, without a computer
-- Stopping more of it
-
-Unkindle installs an app, starts it, and stops what it does not need. Features inside the reading apps belong in those
-apps.
+What is planned is in [Kuiwi's roadmap](https://github.com/acestronautical/kuiwi/blob/main/ROADMAP.md).
 
 ## For developers
 
