@@ -64,8 +64,12 @@ pid=$!
 waited=0
 while [ "$waited" -lt 90 ]; do
     if ! kill -0 "$pid" 2>/dev/null; then
-        log "Unkindle ended within $waited seconds"
-        exit 1
+        wait "$pid"
+        rc=$?
+        log "Unkindle ended with $rc after $waited seconds"
+        # Closed on purpose, not a failed start.
+        [ "$rc" -eq 0 ] && rm -f "$FAILS"
+        exit "$rc"
     fi
     sleep 1
     waited=$((waited + 1))

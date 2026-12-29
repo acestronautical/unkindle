@@ -6,12 +6,19 @@ here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export CALLS="$tmp/calls" FAIL_ON="" UNKINDLE_US="$tmp/us" UNKINDLE_RUN="$tmp/run"
-export UNKINDLE_PASSCODE="$tmp/passcode"
+export UNKINDLE_PASSCODE="$tmp/passcode" UNKINDLE_SUPPLY="$tmp/supply"
+mkdir -p "$UNKINDLE_SUPPLY/charger" "$UNKINDLE_SUPPLY/battery"
+echo Battery >"$UNKINDLE_SUPPLY/battery/type"
+echo 1 >"$UNKINDLE_SUPPLY/battery/online"
+echo Mains >"$UNKINDLE_SUPPLY/charger/type"
+cable() { echo "$1" >"$UNKINDLE_SUPPLY/charger/online"; }
+# Closing the app goes back to the stock interface, unless a test says otherwise.
+cable 1
 bin="$tmp/bin"
 mkdir -p "$bin"
 PATH="$bin:$PATH"
 
-for name in iptables ip6tables stop start killall lipc-set-prop; do
+for name in iptables ip6tables stop start killall lipc-set-prop eips; do
     cat >"$bin/$name" <<'E'
 #!/bin/sh
 echo "${0##*/} $*" >>"$CALLS"
@@ -73,7 +80,7 @@ launch
 check 'the interface stops only after the firewall is up' \
     '[ "$(line "iptables -I OUTPUT 1")" -lt "$(line "stop lab126_gui")" ]'
 check 'the app runs in the network group' 'grep -q "chpst -u 0:7331 ./verso" "$CALLS"'
-check 'closing the app brings the interface back' '[ $code -eq 0 ] && [ "$(tail -n 2 "$CALLS" | tr "\n" ";")" = "start lab126_gui;killall -CONT volumd;" ]'
+check 'closing the app with a cable in brings the interface back' '[ $code -eq 0 ] && [ "$(tail -n 2 "$CALLS" | tr "\n" ";")" = "start lab126_gui;killall -CONT volumd;" ]'
 check 'what the interface needs is running before it starts' \
     'grep -q "^stop appmgrd$" "$CALLS" && [ "$(line "^start appmgrd")" -lt "$(line "^start lab126_gui")" ]'
 check 'the Wi-Fi check is skipped only while the app runs' \
@@ -93,7 +100,23 @@ check 'existing Verso settings are kept' '[ "$(cat "$UNKINDLE_US/verso/data/sett
 
 fresh 'exit 3'
 launch
-check 'a crash brings the interface back' '[ $code -eq 3 ] && grep -q "^start lab126_gui" "$CALLS"'
+check 'three crashes in a row bring the interface back' \
+    '[ $code -eq 3 ] && [ "$(grep -c "^chpst" "$CALLS")" -eq 3 ] && grep -q "^start lab126_gui" "$CALLS"'
+
+fresh '[ -e crashed ] && exit 0; : >crashed; exit 139'
+launch
+check 'an app that crashes once is started again' '[ $code -eq 0 ] && [ "$(grep -c "^chpst" "$CALLS")" -eq 2 ]'
+check 'the screen says what is happening before the interface loads' \
+    '[ "$(line "^eips.*a minute or two")" -lt "$(line "^start lab126_gui")" ]'
+
+cable 0
+fresh '[ -e closed ] && exit 5; : >closed; exec /bin/sleep 11'
+launch
+check 'closing the app without a cable starts it again' '[ "$(grep -c "^chpst" "$CALLS")" -eq 4 ]'
+fresh
+launch
+check 'an app that keeps closing at once is given up on' '[ "$(grep -c "^chpst" "$CALLS")" -eq 3 ]'
+cable 1
 
 fresh 'exit 87'
 launch
@@ -165,6 +188,11 @@ auto
 check 'failed starts are counted' '[ "$(cat "$UNKINDLE_US/$fails")" = 2 ]'
 auto
 check 'after two failed starts it stays in the stock interface' '[ ! -s "$CALLS" ]'
+
+fresh
+held 1
+auto
+check 'closing the app soon after it starts is not a failed start' '[ ! -e "$UNKINDLE_US/$fails" ]'
 
 fresh 'exec /bin/sleep 12'
 held 0

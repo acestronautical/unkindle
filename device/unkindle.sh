@@ -3,17 +3,18 @@
 #
 #   unkindle.sh [app]   run apps/<app>.sh, or the app set in unkindle.conf
 #
-# Nothing here outlives a restart. When the app closes, the stock interface starts again,
-# still without network access until the next restart. Five quick presses of the power button do the same,
-# even when the app is frozen.
+# Nothing here outlives a restart. When the app closes or crashes, it starts again. These bring the stock interface
+# back: closing the app with a USB cable plugged in, five presses of the power button, and three crashes in a row.
+# Amazon's software stays blocked from the network until the next restart.
 
-# UNKINDLE_US, UNKINDLE_RUN and UNKINDLE_PASSCODE are for tests.
+# UNKINDLE_US, UNKINDLE_RUN, UNKINDLE_PASSCODE and UNKINDLE_SUPPLY are for tests.
 US="${UNKINDLE_US:-/mnt/us}"
 RUN="${UNKINDLE_RUN:-/var/tmp/unkindle}"
 HOME_DIR="$US/unkindle"
 CONF="$HOME_DIR/unkindle.conf"
 LOG="$RUN/unkindle.log"
 PASSCODE="${UNKINDLE_PASSCODE:-/var/local/system/userpasswdenabled}"
+SUPPLY="${UNKINDLE_SUPPLY:-/sys/class/power_supply}"
 NET_GID=7331
 export NET_GID
 
@@ -117,6 +118,29 @@ rescue() {
     [ "$count" -ge 5 ] || log "the power button rescue has stopped working"
 }
 
+# A computer cannot be told from a charger on every Kindle, so either counts.
+cable_in() {
+    for supply in "$SUPPLY"/*; do
+        case "$(cat "$supply/type" 2>/dev/null)" in
+            Mains | USB*) [ "$(cat "$supply/online" 2>/dev/null)" = 1 ] && return 0 ;;
+        esac
+    done
+    return 1
+}
+
+# The interface takes a minute or more to load, and until then the app's last picture stays on the screen.
+say_going_back() {
+    if command -v eips_v2 >/dev/null 2>&1; then
+        eips_v2 clear
+        eips_v2 text --scale 5 -x 60 -y 400 "Going back to the normal Kindle."
+        eips_v2 text --scale 5 -x 60 -y 480 "This takes a minute or two."
+    elif command -v eips >/dev/null 2>&1; then
+        eips -c
+        eips 3 10 "Going back to the normal Kindle."
+        eips 3 12 "This takes a minute or two."
+    fi >/dev/null 2>&1
+}
+
 restore() {
     trap - EXIT
     trap '' INT TERM HUP
@@ -127,6 +151,7 @@ restore() {
     fi
     [ -n "$RESCUE_PID" ] && kill "$RESCUE_PID" 2>/dev/null
     [ -f "$RUN/rescue.pid" ] && kill "$(cat "$RUN/rescue.pid")" 2>/dev/null
+    say_going_back
     [ -n "$NO_PROBE_MADE" ] && rm -f "$US/WIFI_NO_NET_PROBE"
     log "starting the stock interface"
     killall kaf-stub 2>/dev/null
@@ -196,8 +221,10 @@ fi
 
 cd "$APP_DIR" || exit 1
 starts=0
+crashes=0
 while [ "$starts" -lt 8 ]; do
     starts=$((starts + 1))
+    began=$(date +%s)
     log "starting $APP_NAME"
     chpst -u "0:$gid" "$APP_CMD" >>"$APP_LOG" 2>&1 &
     APP_PID=$!
@@ -205,6 +232,17 @@ while [ "$starts" -lt 8 ]; do
     rc=$?
     APP_PID=""
     log "$APP_NAME ended with $rc"
-    case " $APP_RESTART_CODES " in *" $rc "*) ;; *) break ;; esac
+    ran=$(($(date +%s) - began))
+    # A long run means earlier trouble is not part of a pattern.
+    [ "$ran" -gt 600 ] && crashes=0 && starts=0
+    case " $APP_RESTART_CODES " in *" $rc "*) continue ;; esac
+    if [ "$rc" -eq 0 ]; then
+        cable_in && break
+        # Closing at once, over and over, is not someone tapping Exit.
+        [ "$ran" -ge 10 ] && starts=0 && crashes=0 && continue
+    fi
+    crashes=$((crashes + 1))
+    [ "$crashes" -lt 3 ] || { log "$APP_NAME ended $crashes times in a row"; break; }
+    sleep 1
 done
 exit "$rc"

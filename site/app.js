@@ -74,12 +74,23 @@ function start() {
   show(0, `
     <h1>Make your Kindle just an e-reader</h1>
     <p>Unkindle shuts down Amazon's software on a jailbroken Kindle and starts straight into the reading app you choose.
-      Your app can use the internet. Amazon's software cannot. You can go back to the normal Kindle at any time.</p>
+      Your app can use the internet. Amazon's software cannot.</p>
+    <p class="box"><strong>To get the normal Kindle back at any time, press the power button five times,</strong> about once a second.</p>
     ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kindle inside your browser. Nothing real is changed.</div>` : ""}
     <div class="box warn">
       <p><strong>This is experimental, and it is your risk.</strong> Changing how a Kindle starts could stop it working.
         Unkindle changes no system files, which keeps that unlikely, but so far it has only been tested on a Kindle Oasis 3.</p>
     </div>
+    <details>
+      <summary>How does it work?</summary>
+      <p><strong>While you read, Amazon's interface is not running.</strong> It is shut down, not hidden.</p>
+      <ol>
+        <li>The Kindle starts, and Amazon's interface loads as it always does.</li>
+        <li>Unkindle shuts it down, blocks Amazon's software from the internet, and opens your app.</li>
+        <li>If you close your app or it crashes, it opens again. Amazon's interface stays off.</li>
+      </ol>
+      <p>Nothing of Amazon's is deleted, so you can always go back.</p>
+    </details>
     <h2>You need</h2>
     <ul>
       <li>A <strong>jailbroken</strong> Kindle. Not jailbroken yet? Follow the
@@ -123,8 +134,7 @@ function connect(back = false) {
     <h1>Connect your Kindle</h1>
     ${back ? `<p>This is for a Kindle that already has Unkindle. You can remove it or change its settings on the next screen.</p>` : ""}
     <ol>
-      ${back ? `<li><strong>Close the reading app</strong> and wait for the normal home screen. Pressing the power button five times quickly always works.
-        In Verso, ${APPS.verso.close}. In KOReader, ${APPS.koreader.close}.</li>` : ""}
+      ${back ? `<li><strong>Press the power button five times,</strong> about once a second, and wait a minute or two for the normal home screen.</li>` : ""}
       <li>Wake the Kindle and plug it into this computer.</li>
       <li>Wait until it appears as a drive called <strong>Kindle</strong>.</li>
       <li>Click the button, choose that drive, and allow this page to change it.</li>
@@ -186,7 +196,7 @@ function beforeCheck() {
 }
 
 const restartSteps = `
-  <li><strong>Eject</strong> the Kindle's drive on your computer, then unplug the cable.</li>
+  <li><strong>Eject</strong> the Kindle's drive on your computer, then <strong>unplug the cable</strong>. With it plugged in, Unkindle cannot start.</li>
   <li>Hold the power button for about <strong>40 seconds</strong>, until the Kindle restarts. If a menu appears, keep holding.</li>`;
 
 function waitForCheck() {
@@ -391,17 +401,18 @@ function done() {
       <li>Leave it alone for about two minutes. Amazon's startup and maybe its home screen appear, then <strong>${esc(name)}</strong>.</li>
     </ol>
     <p>For complete privacy, turn on airplane mode before you restart. If Wi-Fi is on, Amazon's software can use it until ${esc(name)} appears.</p>
-    <div class="box">
-      <h2 style="margin-top:0">Getting back to the normal Kindle</h2>
-      <ul>
-        <li><strong>To close ${esc(name)}:</strong> ${APPS[choice.app] ? APPS[choice.app].close : "use its own way out"}.</li>
-        <li><strong>If it is frozen, or you cannot find that:</strong> press the power button five times quickly.</li>
-        ${kindle.check?.page_buttons === "no" ? "" : `<li><strong>While it starts:</strong> hold a page button from the startup picture until the home screen has been up for 15 seconds.</li>`}
-        <li><strong>For good:</strong> come back to this page and choose <strong>Go back to the normal Kindle</strong>. Or delete <code>emergency.sh</code> from the drive.</li>
-      </ul>
-      <p>If it fails to start twice in a row, it stops trying by itself.</p>
+    <div class="box key">
+      <h2>Remember this: five presses</h2>
+      <p>To get the normal Kindle back, press the power button <strong>five times, about once a second</strong>. It works at any time,
+        even if the app is frozen. The home screen takes a minute or two to appear.</p>
     </div>
-    <p><strong>To add books by cable,</strong> close ${esc(name)} first. The drive appears once the normal Kindle is back.</p>
+    <ul>
+      <li><strong>Closing ${esc(name)} opens it again.</strong> Amazon's interface stays off.</li>
+      <li><strong>To add books by cable or use Calibre,</strong> plug the Kindle in, then close ${esc(name)}${APPS[choice.app] ? `: ${APPS[choice.app].close}` : ""}. With a
+        cable in, that brings back the normal Kindle and its drive.</li>
+      ${kindle.check?.page_buttons === "no" ? "" : `<li><strong>To skip it while the Kindle starts,</strong> hold a page button until the home screen has been up for 15 seconds.</li>`}
+      <li><strong>To remove it for good,</strong> come back here and choose <strong>Go back to the normal Kindle</strong>.</li>
+    </ul>
     <h2>Did it work?</h2>
     <p>Please tell us either way. It opens a post in our device reports on GitHub, filled in with your model${model ? ` (${esc(model)})` : ""}, for you to read before sending.</p>`,
   [["It worked", () => report(true), "main"], ["It did not work", () => report(false)], ["Finish", start]]);

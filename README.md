@@ -5,6 +5,8 @@
 Turns a jailbroken Kindle into just an e-reader. Unkindle shuts down Amazon's software and starts straight
 into the reading app you choose. Your app can use the internet. Amazon's software cannot.
 
+**To get the normal Kindle back at any time, press the power button five times,** about once a second.
+
 ### [Set up your Kindle →](https://acestronautical.github.io/unkindle/)
 
 It runs in Chrome or Edge on a computer, with nothing to install. The same page takes Unkindle off again. To look around
@@ -13,6 +15,18 @@ first, [try it with a pretend Kindle](https://acestronautical.github.io/unkindle
 > [!WARNING]
 > **This is experimental and it is your risk.** Changing how a Kindle starts could stop it working. Unkindle changes no
 > system files, which keeps that unlikely, but it has only been tested on one model. There is no warranty.
+
+## How it works
+
+**While you read, Amazon's interface is not running.** It is shut down, not hidden behind your app.
+
+1. **The Kindle starts**, and Amazon's interface loads as it always does.
+2. **Unkindle shuts it down**, blocks Amazon's software from the internet, and opens your app.
+3. **You read.** Of Amazon's software, only the parts the hardware needs are left: power, screen, USB, Bluetooth and Wi-Fi.
+4. **If your app closes or crashes, it opens again.** Amazon's interface stays off until you ask for it.
+
+Nothing of Amazon's is deleted, which is what makes going back possible. Unkindle gets its turn because the jailbreak runs
+a file called `emergency.sh` from the Kindle's drive at each start.
 
 ## What you need
 
@@ -47,33 +61,23 @@ this table grows.
 
 | When | What to do |
 |---|---|
-| For now | Close the reading app. In Verso, tap the arrow icon at the top right of its home screen. In KOReader, tap near the top for the menu, open its last tab, then choose Exit |
-| The app is frozen | Press the power button five times quickly |
+| **Any time, even if the app is frozen** | **Press the power button five times, about once a second** |
+| To copy books by cable or use Calibre | Plug the Kindle in, then close the app. In Verso, tap the arrow icon at the top right of its home screen. In KOReader, tap near the top for the menu, open its last tab, then choose Exit |
 | While the Kindle starts | Hold a page button until the home screen has been up for 15 seconds |
 | Nothing responds | Hold the power button for about 40 seconds to restart |
 | For good | Use **Go back to the normal Kindle** on the [setup page](https://acestronautical.github.io/unkindle/), or delete `emergency.sh` from the Kindle's drive |
 
-If the app crashes, the normal Kindle comes back by itself. If two starts in a row fail, Unkindle stops trying.
+Amazon's interface loads from nothing, so it takes a minute or two to appear. If the app closes three times in a row as
+soon as it opens, or two starts in a row fail, Unkindle gives up and leaves you in the normal Kindle.
 
 ## Good to know
 
-- **Starting takes a minute or two**, because Amazon's interface loads before Unkindle can shut it down.
-- **Until then, Amazon's software can use Wi-Fi.** Turn on airplane mode before a restart to prevent that.
-- **To copy books by cable or use Calibre,** close the reading app first. The drive appears once the normal Kindle is back.
+- **Unplug the Kindle before you restart it.** While a computer has its drive, Unkindle cannot start, and you get the
+  normal Kindle.
+- **Starting takes a minute or two**, and so does going back to the normal Kindle, because Amazon's interface is slow to load.
+- **Until your app appears, Amazon's software can use Wi-Fi.** Turn on airplane mode before a restart to prevent that.
 - **To join a new Wi-Fi network or pair a Bluetooth remote,** go back to the normal Kindle for a moment. It remembers them.
-- **After you close the app,** Amazon's software stays blocked from the internet until the next restart.
-
-## How it works
-
-The jailbreak runs a file called `emergency.sh` from the Kindle's drive each time it starts. Unkindle uses that to:
-
-1. set up a firewall that lets only your app out,
-2. stop Amazon's interface and the background jobs that reading does not need,
-3. stand in for the interface where the power button and sleep depend on it,
-4. start your app, and bring everything back when it closes.
-
-The kernel, screen drivers, power management, USB, Bluetooth and Wi-Fi service are still Amazon's. The rest of its
-software stays on the device, unused.
+- **After you go back,** Amazon's software stays blocked from the internet until the next restart.
 
 ## Settings
 
