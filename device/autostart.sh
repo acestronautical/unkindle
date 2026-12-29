@@ -23,6 +23,14 @@ fi
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >>"$LOG"; }
 tail -n 50 "$LOG" >"$RUN/autostart.log" 2>/dev/null && cat "$RUN/autostart.log" >"$LOG"
 
+# The startup job runs again whenever the stock interface comes back, such as after closing the app. Starting then
+# would make it impossible to leave. This folder is in memory, so a restart clears the mark.
+if [ -e "$RUN/started-once" ]; then
+    log "already started since the Kindle was turned on; staying in the stock interface"
+    exit 0
+fi
+: >"$RUN/started-once"
+
 if [ -e "$US/UNKINDLE_OFF" ]; then
     log "UNKINDLE_OFF is there; staying in the stock interface"
     exit 0
@@ -32,6 +40,12 @@ cp -f "$HOME_DIR/page-key-held" "$RUN/page-key-held" 2>/dev/null && chmod 755 "$
 if "$RUN/page-key-held" 2>/dev/null; then
     log "a page button is held; staying in the stock interface"
     exit 0
+fi
+
+# Chosen in the setup page: start this time only.
+if [ -e "$HOME_DIR/start-once" ]; then
+    rm -f "$HOME_DIR/start-once" "$US/emergency.sh"
+    log "starting this once"
 fi
 
 fails=$(cat "$FAILS" 2>/dev/null)

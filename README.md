@@ -30,7 +30,8 @@ called `WIFI_NO_NET_PROBE`, which stops Amazon's Wi-Fi service from leaving netw
 
 You need:
 
-- **A jailbroken Kindle** with SSH access. Unkindle does not jailbreak anything.
+- **A jailbroken Kindle** with SSH access. Unkindle does not jailbreak anything. If yours is not, follow the
+  [Kindle Modding guide](https://kindlemodding.org/jailbreaking/).
 - **Firmware 5.16.3 or later.** The sleep helper does not run on older firmware.
 - **No device passcode.** Only Amazon's interface can ask for it, so Unkindle refuses to start with one set.
 - [Zig](https://ziglang.org/download/) 0.13 on your computer, to build the sleep helper.
@@ -117,10 +118,19 @@ To run your own app, fill in `unkindle/apps/custom.sh`.
 
 - Block Amazon's software from the first second, not only once the Kindle has started
 - Stopping more of Amazon's software
-- An installer in the browser: plug in the Kindle, pick an app and settings, done
+- Publish the setup page below, once it has been tried on a real Kindle
 
 Unkindle does three things: install an app, start it, and stop what it does not need. Features inside the
 reading apps belong in those apps.
+
+## Setup page
+
+`site/` is a page that does all of this from Chrome or Edge, without SSH. `./build-site.sh` puts it in `dist/site` with
+everything it installs. To try it with a pretend Kindle:
+
+```sh
+python3 -m http.server -d dist/site   # then open http://localhost:8000/?demo
+```
 
 ## Tests
 

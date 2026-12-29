@@ -1,0 +1,35 @@
+#!/bin/sh
+# Checks a Kindle for Unkindle. The setup page puts this at /mnt/us/emergency.sh. When the Kindle starts, the
+# jailbreak runs it, which proves the jailbreak works. It writes unkindle-check.txt and deletes itself.
+# It changes nothing else, and does not record the serial number.
+
+US="${UNKINDLE_US:-/mnt/us}"
+OUT="$US/unkindle-check.txt"
+
+has() { command -v "$1" >/dev/null 2>&1 && echo yes || echo no; }
+
+# Whether the firewall can tell the app from Amazon's software. Uses a chain nothing else reads.
+firewall() {
+    iptables -N UNKINDLE_TEST 2>/dev/null
+    iptables -A UNKINDLE_TEST -m owner --gid-owner 7331 -j ACCEPT 2>/dev/null && echo yes || echo no
+    iptables -F UNKINDLE_TEST 2>/dev/null
+    iptables -X UNKINDLE_TEST 2>/dev/null
+}
+
+{
+    echo "unkindle_check=1"
+    # Only the three characters that name the model.
+    echo "model=$(cut -c4-6 /proc/usid 2>/dev/null)"
+    echo "firmware=$(sed -n 's/^Kindle \([0-9.]*\).*/\1/p' /etc/prettyversion.txt 2>/dev/null | head -n 1)"
+    [ -e /lib/ld-linux-armhf.so.3 ] && echo "hardfloat=yes" || echo "hardfloat=no"
+    [ -e /var/local/system/userpasswdenabled ] && echo "passcode=yes" || echo "passcode=no"
+    grep -qE 'Name="(gpio-keys|fsr_keypad)"' /proc/bus/input/devices 2>/dev/null &&
+        echo "page_buttons=yes" || echo "page_buttons=no"
+    echo "chpst=$(has chpst)"
+    echo "firewall=$(firewall)"
+    [ -e /etc/upstart/lab126_gui.conf ] && echo "interface_job=yes" || echo "interface_job=no"
+    [ -d "$US/usbnetlite" ] && echo "ssh=yes" || echo "ssh=no"
+    echo "done=yes"
+} >"$OUT"
+rm -f "$US/emergency.sh"
+sync

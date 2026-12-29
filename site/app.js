@@ -1,0 +1,399 @@
+import { APPS, MIN_FIRMWARE, Drive, atLeast, inspect, install, modelName, problems, uninstall, writeCheck } from "./kindle.js";
+import { readZip } from "./zip.js";
+import { demoKindle, demoRestart } from "./demo.js";
+
+const demo = new URLSearchParams(location.search).has("demo");
+const REPO = "https://github.com/acestronautical/unkindle";
+const JAILBREAK = "https://kindlemodding.org/jailbreaking/";
+const STEPS = ["Start", "Connect", "Check", "Choose", "Install", "First start"];
+const $ = (selector) => document.querySelector(selector);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+let drive = null;
+let kindle = null;
+const choice = {
+  app: "verso", strip: "full", network: "app", bluetooth: true, every: true,
+  custom: { name: "", folder: "", command: "" },
+};
+
+/** Shows a screen. `buttons` are [label, action, style]; an action that throws has its message shown. */
+function show(step, html, buttons = []) {
+  $("#steps").innerHTML = STEPS.map((name, i) =>
+    `<li class="${i <= step ? "done" : ""}" title="${name}"${i === step ? ' aria-current="step"' : ""}></li>`).join("");
+  $("#screen").innerHTML = `${html}<p class="error" role="alert" hidden></p><div class="buttons"></div>`;
+  for (const [label, action, style] of buttons) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    if (style) button.className = style;
+    button.onclick = async () => {
+      const all = [...document.querySelectorAll(".buttons button")];
+      const before = all.map((b) => b.disabled);
+      all.forEach((b) => (b.disabled = true));
+      $(".error").hidden = true;
+      try {
+        await action();
+      } catch (e) {
+        console.error(e);
+        if (e.name !== "AbortError") fail(e);
+      }
+      if (button.isConnected) all.forEach((b, i) => (b.disabled = before[i]));
+    };
+    $(".buttons").append(button);
+  }
+  window.scrollTo(0, 0);
+  $("#screen").focus();
+}
+
+function fail(e) {
+  const gone = ["NotFoundError", "InvalidStateError", "NotReadableError"].includes(e.name);
+  $(".error").textContent = gone
+    ? "The Kindle's drive is not there. Plug it in, wait for the drive to appear, and try again."
+    : e.name === "NotAllowedError" ? "The browser was not given permission to change the Kindle's drive. Please try again and allow it."
+    : e.name === "QuotaExceededError" ? "There is not enough free space on the Kindle. Remove a few books and try again."
+    : e.message;
+  $(".error").hidden = false;
+}
+
+const downloads = {};
+async function download(name) {
+  downloads[name] ??= (async () => {
+    const reply = await fetch(`files/${name}.zip`);
+    if (!reply.ok) throw new Error(`Could not download ${name}. Check your connection and try again.`);
+    return readZip(await reply.arrayBuffer());
+  })();
+  try {
+    return await downloads[name];
+  } catch (e) {
+    delete downloads[name];
+    throw e;
+  }
+}
+
+function start() {
+  const supported = demo || "showDirectoryPicker" in window;
+  show(0, `
+    <h1>Make your Kindle just an e-reader</h1>
+    <p>Unkindle shuts down Amazon's software on a jailbroken Kindle, keeps it off the internet, and starts straight into
+      the reading app you choose. You can go back to the normal Kindle at any time.</p>
+    ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kindle inside your browser. Nothing real is changed.</div>` : ""}
+    <div class="box warn">
+      <p><strong>This is experimental, and it is your risk.</strong> Changing how a Kindle starts could stop it working.
+        Unkindle changes no system files, which keeps that unlikely, but so far it has only been tested on a Kindle Oasis 3.</p>
+    </div>
+    <h2>You need</h2>
+    <ul>
+      <li>A <strong>jailbroken</strong> Kindle. Not jailbroken yet? Follow the
+        <a href="${JAILBREAK}" target="_blank" rel="noopener">Kindle Modding guide</a> first, then come back.
+        Not sure? This page can check.</li>
+      <li>Firmware <strong>${MIN_FIRMWARE} or later</strong>.</li>
+      <li>A USB cable that carries data, not only power.</li>
+      <li>The Kindle's <strong>passcode turned off</strong>. Only Amazon's interface can ask for it.</li>
+      <li>A copy of any books you would hate to lose.</li>
+    </ul>
+    ${supported ? "" : `
+      <div class="box">
+        <p><strong>This browser cannot write to a drive.</strong> Please open this page in <strong>Chrome</strong> or
+          <strong>Edge</strong> on a computer.</p>
+        <p>Or do it by hand: unzip one of these, and copy what is inside to the top of the Kindle's drive.
+          <a href="files/by-hand-verso.zip">With Verso</a> · <a href="files/by-hand-koreader.zip">With KOReader</a></p>
+      </div>`}
+    <label class="check"><input type="checkbox" id="agree"><span>I understand the risk and want to go on</span></label>`,
+  supported ? [["Start", connect, "main"]] : []);
+  const button = $(".buttons button");
+  if (!button) return;
+  button.disabled = true;
+  $("#agree").onchange = (e) => (button.disabled = !e.target.checked);
+}
+
+async function pick() {
+  const root = demo ? await demoKindle() : await window.showDirectoryPicker({ id: "kindle", mode: "readwrite" });
+  const picked = new Drive(root);
+  const found = await inspect(picked);
+  if (!found) {
+    throw new Error(`"${root.name}" does not look like a Kindle. Choose the drive itself, usually called "Kindle", not a folder inside it.`);
+  }
+  drive = picked;
+  kindle = found;
+  await route();
+}
+
+function connect() {
+  show(1, `
+    <h1>Connect your Kindle</h1>
+    <ol>
+      <li>Wake the Kindle and plug it into this computer.</li>
+      <li>Wait until it appears as a drive called <strong>Kindle</strong>.</li>
+      <li>Click the button, choose that drive, and allow this page to change it.</li>
+    </ol>
+    <details>
+      <summary>It does not appear as a drive</summary>
+      <ul>
+        <li>Try another cable. Many only charge.</li>
+        <li>If you use SSH over USB, turn it off: type <kbd>;un</kbd> in the Kindle's search bar.</li>
+        <li>Newer Kindles, from about 2024, connect in a way browsers cannot use. This page does not support them yet.</li>
+      </ul>
+    </details>`,
+  [["Choose the Kindle", pick, "main"], ["Back", start]]);
+}
+
+/** Goes to wherever this Kindle has got to. */
+async function route() {
+  if (kindle.check) return results();
+  if (kindle.installed) return manage();
+  if (kindle.firmware && !atLeast(kindle.firmware, MIN_FIRMWARE)) {
+    return show(2, `
+      <h1>This Kindle's software is too old</h1>
+      <p>It has firmware ${esc(kindle.firmware)}. Unkindle needs ${MIN_FIRMWARE} or later. Nothing was changed.</p>
+      <p>Take care: updating can remove a jailbreak. Read the <a href="${JAILBREAK}" target="_blank" rel="noopener">jailbreak guide</a> first.</p>`,
+    [["Choose another Kindle", connect]]);
+  }
+  return kindle.startup === "check" ? waitForCheck() : beforeCheck();
+}
+
+function beforeCheck() {
+  if (kindle.startup === "other") {
+    return show(2, `
+      <h1>Something else starts with this Kindle</h1>
+      <p>There is already a file called <code>emergency.sh</code> on the drive, and Unkindle did not put it there. It may belong
+        to another tool, so this page will not replace it.</p>
+      <p>If you know you do not need it, move it off the Kindle and try again.</p>`,
+    [["Try again", pick, "main"]]);
+  }
+  show(2, `
+    <h1>Check the jailbreak</h1>
+    <p>Found a Kindle${kindle.firmware ? ` with firmware <strong>${esc(kindle.firmware)}</strong>` : ""}.</p>
+    <p>Next, this page puts one small test file on it. When the Kindle restarts, a working jailbreak runs that file. It notes
+      which model you have and whether Unkindle can work on it, then deletes itself.</p>
+    <p class="soft">The note stays on your Kindle and does not include its serial number.</p>`,
+  [["Add the test file", async () => {
+    await writeCheck(drive, await download("unkindle"));
+    waitForCheck();
+  }, "main"]]);
+}
+
+const restartSteps = `
+  <li><strong>Eject</strong> the Kindle's drive on your computer, then unplug the cable.</li>
+  <li>Hold the power button for about <strong>40 seconds</strong>, until the Kindle restarts. If a menu appears, keep holding.</li>`;
+
+function waitForCheck() {
+  show(2, `
+    <h1>Restart the Kindle</h1>
+    <ol>
+      ${restartSteps}
+      <li>Wait until the home screen has been up for <strong>30 seconds</strong>.</li>
+      <li>Plug it back in, wait for the drive, then click the button and choose it again.</li>
+    </ol>
+    ${demo ? `<p class="soft">In the demo, the button restarts the pretend Kindle for you.</p>` : ""}`,
+  [["I have done that", async () => {
+    if (demo) await demoRestart();
+    await pick();
+    if (!kindle.check) notJailbroken();
+  }, "main"]]);
+}
+
+function notJailbroken() {
+  show(2, `
+    <h1>The test file did not run</h1>
+    <p>Either the Kindle was not fully restarted, or it is not jailbroken in a way Unkindle can use.</p>
+    <ul>
+      <li>If the screen never went blank or showed the startup picture, hold the power button for longer and try again.</li>
+      <li>If it did restart, wait a full minute on the home screen before plugging in.</li>
+      <li>If it still does not work, follow a <a href="${JAILBREAK}" target="_blank" rel="noopener">jailbreak guide</a>, including
+        its hotfix step, then come back.</li>
+    </ul>`,
+  [["Try the restart again", waitForCheck, "main"], ["Remove the test file", async () => {
+    await uninstall(drive, { apps: false });
+    start();
+  }]]);
+}
+
+function results() {
+  const { check } = kindle;
+  const found = problems(check);
+  const model = modelName(check.model);
+  const tested = model === "Kindle Oasis 3";
+  if (found.length) {
+    return show(2, `
+      <h1>Unkindle will not work on this Kindle</h1>
+      <ul>${found.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
+      <p>The jailbreak itself is fine, and nothing was changed. A report still helps, so we know which Kindles to work on.</p>`,
+    [["Send a report", () => report(false)], ["Remove the test note", async () => {
+      await uninstall(drive, { apps: false });
+      start();
+    }]]);
+  }
+  show(2, `
+    <h1>Your Kindle is ready</h1>
+    <ul class="results">
+      <li><span>✓</span><span>${esc(model || "Unknown model")}, firmware ${esc(check.firmware)}</span></li>
+      <li><span>✓</span><span>The jailbreak works</span></li>
+      <li><span>✓</span><span>Amazon's software can be stopped and blocked</span></li>
+      <li><span>${check.page_buttons === "yes" ? "✓" : "–"}</span><span>${check.page_buttons === "yes"
+        ? "It has page buttons, so you can hold one to skip Unkindle while it starts"
+        : "No page buttons found, so you cannot skip Unkindle while it starts. Pressing the power button five times still works"}</span></li>
+    </ul>
+    ${tested ? "" : `<div class="box warn"><p><strong>You would be one of the first to try this model.</strong> The checks passed,
+      but nobody has told us it works yet.</p></div>`}
+    ${check.passcode === "yes" ? `<div class="box warn"><p><strong>Turn off the passcode before you restart.</strong> On the Kindle, go to
+      Settings, then Device Options, then Device Passcode. Unkindle does not start while one is set.</p></div>` : ""}`,
+  [["Continue", choose, "main"]]);
+}
+
+function manage() {
+  const app = APPS[kindle.settings.app]?.name || kindle.settings.app || "an app";
+  const on = kindle.startup === "unkindle";
+  show(3, `
+    <h1>Unkindle is on this Kindle</h1>
+    <p>It is set up with <strong>${esc(app)}</strong>, and ${on ? "starts with the Kindle" : "does <strong>not</strong> start with the Kindle"}.</p>
+    <h2>Remove Unkindle</h2>
+    <p>This takes Unkindle off the drive. Your books stay. After the next restart the Kindle is back to normal.</p>
+    <label class="check"><input type="checkbox" id="apps"><span>Also delete Verso and KOReader</span>
+      <small>This includes their highlights, notes and reading positions.</small></label>`,
+  [["Change or update", () => {
+    const s = kindle.settings;
+    if (APPS[s.app]) choice.app = s.app;
+    if (["light", "standard", "full"].includes(s.strip)) choice.strip = s.strip;
+    if (["app", "off"].includes(s.network)) choice.network = s.network;
+    choice.bluetooth = !(s.also_stop || "").split(/\s+/).includes("btfd");
+    choose();
+  }, "main"], ["Remove Unkindle", async () => {
+    await uninstall(drive, { apps: $("#apps").checked });
+    removed();
+  }]]);
+}
+
+function removed() {
+  show(5, `
+    <h1>Unkindle is removed</h1>
+    <ol>${restartSteps}<li>The Kindle starts as it used to.</li></ol>`,
+  [["Start again", start]]);
+}
+
+const radio = (name, value, title, note) => `
+  <label><input type="radio" name="${name}" value="${value}"${choice[name] === value ? " checked" : ""}><span>${title}</span><small>${note}</small></label>`;
+
+function choose() {
+  show(3, `
+    <h1>Choose your reading app</h1>
+    <fieldset class="choices"><legend hidden>App</legend>
+      ${radio("app", "verso", "Verso", "Clean and quick, and close to a Kindle in feel. A good first choice. Reads EPUB, PDF and comics, not MOBI or AZW3.")}
+      ${radio("app", "koreader", "KOReader", "Does nearly everything and has a setting for all of it. Reads almost any format.")}
+      ${radio("app", "custom", "Something else", "An app you have already put on the Kindle.")}
+    </fieldset>
+    <div id="custom" class="box" hidden>
+      <label class="field">Name<input type="text" id="name" value="${esc(choice.custom.name)}" placeholder="My app"></label>
+      <label class="field">Its folder on the Kindle's drive<input type="text" id="folder" value="${esc(choice.custom.folder)}" placeholder="myapp"></label>
+      <label class="field">The program to run, inside that folder<input type="text" id="command" value="${esc(choice.custom.command)}" placeholder="myapp"></label>
+      <p class="soft">It has to draw the whole screen and read touches itself, without Amazon's interface.</p>
+    </div>
+    <details>
+      <summary>More settings</summary>
+      <fieldset class="choices"><legend>How much to stop</legend>
+        ${radio("strip", "full", "Everything that is not needed", "Recommended.")}
+        ${radio("strip", "standard", "Amazon's interface and background jobs", "Try this if something does not work with the first.")}
+        ${radio("strip", "light", "Only the interface", "The home screen, store and ads.")}
+      </fieldset>
+      <fieldset class="choices"><legend>Internet</legend>
+        ${radio("network", "app", "Only for your reading app", "For its own downloads and syncing. Amazon's software is blocked.")}
+        ${radio("network", "off", "Off for everything", "Wi-Fi stays off.")}
+      </fieldset>
+      <label class="check"><input type="checkbox" id="bluetooth"${choice.bluetooth ? " checked" : ""}><span>Keep Bluetooth</span>
+        <small>For page-turn remotes. Pair them in the normal Kindle first.</small></label>
+      <label class="check"><input type="checkbox" id="every"${choice.every ? " checked" : ""}><span>Start every time the Kindle starts</span>
+        <small>Untick to try it once, at the next restart only.</small></label>
+    </details>
+    <p class="soft">To join a new Wi-Fi network later, go back to the normal Kindle for a moment. Networks you have already joined keep working.</p>`,
+  [["Install", async () => {
+    for (const name of ["app", "strip", "network"]) choice[name] = $(`[name=${name}]:checked`).value;
+    choice.bluetooth = $("#bluetooth").checked;
+    choice.every = $("#every").checked;
+    if (choice.app === "custom") {
+      for (const field of ["name", "folder", "command"]) choice.custom[field] = $(`#${field}`).value.trim();
+      const { name, folder, command } = choice.custom;
+      const safe = (p) => /^[\w. -]+(\/[\w. -]+)*$/.test(p) && !p.split("/").includes("..");
+      if (!name || /[\r\n]/.test(name) || !safe(folder) || !safe(command)) {
+        throw new Error("Fill in all three. The folder and program can use letters, numbers, spaces, dots, dashes and slashes.");
+      }
+      if (!(await drive.exists(`${folder}/${command}`))) {
+        throw new Error(`There is no "${command}" in "${folder}" on the Kindle. Copy the app there first.`);
+      }
+    }
+    await copy();
+  }, "main"]]);
+  const custom = () => ($("#custom").hidden = $("[name=app]:checked").value !== "custom");
+  document.querySelectorAll("[name=app]").forEach((r) => (r.onchange = custom));
+  custom();
+}
+
+async function copy() {
+  show(4, `
+    <h1>Copying to your Kindle</h1>
+    <p id="what">Downloading…</p>
+    <progress id="bar" max="1"></progress>
+    <p class="soft">Keep the cable in and this page open. KOReader has about a thousand small files, so it can take a few minutes.</p>`);
+  const stay = (e) => e.preventDefault();
+  addEventListener("beforeunload", stay);
+  try {
+    const files = { unkindle: await download("unkindle"), app: APPS[choice.app] && (await download(choice.app)) };
+    await install(drive, choice, files, (what, part) => {
+      $("#what").textContent = `${what}… ${Math.round(part * 100)}%`;
+      $("#bar").value = part;
+    });
+    done();
+  } catch (e) {
+    console.error(e);
+    show(4, `<h1>It did not finish</h1><p>Unkindle will not start on its own, so your Kindle works as before.</p>`,
+      [["Try again", pick, "main"]]);
+    fail(e);
+  } finally {
+    removeEventListener("beforeunload", stay);
+  }
+}
+
+function done() {
+  const name = APPS[choice.app]?.name || choice.custom.name;
+  const model = kindle.check && modelName(kindle.check.model);
+  show(5, `
+    <h1>Now start it for the first time</h1>
+    <ol>
+      ${restartSteps}
+      <li>Leave it alone for about two minutes. Amazon's startup and maybe its home screen appear, then <strong>${esc(name)}</strong>.</li>
+    </ol>
+    <p>For complete privacy, turn on airplane mode before you restart. If Wi-Fi is on, Amazon's software can use it until ${esc(name)} appears.</p>
+    <div class="box">
+      <h2 style="margin-top:0">Getting back to the normal Kindle</h2>
+      <ul>
+        <li><strong>At any time:</strong> close ${esc(name)}, or press the power button five times quickly. This works even if it is frozen.</li>
+        ${kindle.check?.page_buttons === "no" ? "" : `<li><strong>While it starts:</strong> hold a page button from the startup picture until the home screen has been up for 15 seconds.</li>`}
+        <li><strong>For good:</strong> plug it in, and use this page to remove Unkindle, or delete <code>emergency.sh</code> from the drive.</li>
+      </ul>
+      <p>If it fails to start twice in a row, it stops trying by itself.</p>
+    </div>
+    <p><strong>To add books by cable,</strong> close ${esc(name)} first. The drive appears once the normal Kindle is back.</p>
+    <h2>Did it work?</h2>
+    <p>Please tell us either way. It opens a form on GitHub, filled in with your model${model ? ` (${esc(model)})` : ""}, for you to read before sending.</p>`,
+  [["It worked", () => report(true), "main"], ["It did not work", () => report(false)], ["Finish", start]]);
+}
+
+function report(worked) {
+  const check = kindle?.check || {};
+  const model = modelName(check.model) || `unknown (${check.model || "?"})`;
+  const lines = Object.entries(check).map(([k, v]) => `${k}=${v}`).join("\n");
+  const body = `- Kindle: ${model}
+- Firmware: ${check.firmware || kindle?.firmware || "?"}
+- App: ${APPS[choice.app]?.name || "other"}
+- Result: ${worked ? "it worked" : "it did not work"}
+
+What happened, and anything odd:
+
+
+If it did not work, please attach unkindle/unkindle.log and unkindle/autostart.log from the Kindle's drive. Check them for anything private first.
+
+\`\`\`
+${lines}
+\`\`\``;
+  const query = new URLSearchParams({ title: `[Device] ${model}: ${worked ? "works" : "does not work"}`, body, labels: "device-report" });
+  window.open(`${REPO}/issues/new?${query}`, "_blank", "noopener");
+}
+
+start();

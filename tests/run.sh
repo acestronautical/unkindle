@@ -144,8 +144,10 @@ launch
 check 'four presses do not' '[ $code -eq 0 ] && ! grep -q "five quick" "$UNKINDLE_US/unkindle/unkindle.log"'
 
 unset PRESSES
+# As after a restart, which empties the folder in memory.
 auto() {
     : >"$CALLS"
+    rm -rf "$UNKINDLE_RUN"
     mkdir -p "$UNKINDLE_RUN"
     sh "$UNKINDLE_US/unkindle/autostart.sh" run >/dev/null 2>&1
 }
@@ -172,5 +174,19 @@ rm "$UNKINDLE_US/UNKINDLE_OFF"
 echo 1 >"$UNKINDLE_US/$fails"
 auto
 check 'a good start clears the count' 'grep -q "^chpst" "$CALLS" && [ ! -e "$UNKINDLE_US/$fails" ]'
+
+fresh
+held 1
+auto
+: >"$CALLS"
+sh "$UNKINDLE_US/unkindle/autostart.sh" run >/dev/null 2>&1
+check 'closing the app does not start it again' '[ ! -s "$CALLS" ]'
+
+fresh
+held 1
+: >"$UNKINDLE_US/unkindle/start-once"
+: >"$UNKINDLE_US/emergency.sh"
+auto
+check 'start-once removes the startup file' 'grep -q "^chpst" "$CALLS" && [ ! -e "$UNKINDLE_US/emergency.sh" ]'
 
 exit $failed
