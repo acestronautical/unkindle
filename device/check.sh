@@ -18,8 +18,11 @@ firewall() {
 
 {
     echo "unkindle_check=1"
-    # Only the three characters that name the model.
-    echo "model=$(cut -c4-6 /proc/usid 2>/dev/null)"
+    # Only the characters that name the model. Until 2015 there were two, one place earlier.
+    case "$(cut -c1 /proc/usid 2>/dev/null)" in
+        B | 9) echo "model=$(cut -c3-4 /proc/usid)" ;;
+        *) echo "model=$(cut -c4-6 /proc/usid 2>/dev/null)" ;;
+    esac
     echo "firmware=$(sed -n 's/^Kindle \([0-9.]*\).*/\1/p' /etc/prettyversion.txt 2>/dev/null | head -n 1)"
     [ -e /lib/ld-linux-armhf.so.3 ] && echo "hardfloat=yes" || echo "hardfloat=no"
     [ -e /var/local/system/userpasswdenabled ] && echo "passcode=yes" || echo "passcode=no"

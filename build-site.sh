@@ -21,7 +21,7 @@ grep -v '^#' apps.txt | while read -r app folder sum url; do
     mkdir -p dist/by-hand
     unzip -q "$file" "$folder/*" -d dist/by-hand
     cp -R dist/unkindle dist/by-hand/
-    sed -i.bak "s/^app *=.*/app = $app/" dist/by-hand/unkindle/unkindle.conf && rm dist/by-hand/unkindle/unkindle.conf.bak
+    sed -i.bak "s/^app *=.*/app = $folder/" dist/by-hand/unkindle/unkindle.conf && rm dist/by-hand/unkindle/unkindle.conf.bak
     cp dist/unkindle/autostart.sh dist/by-hand/emergency.sh
     (cd dist/by-hand && zip -qrX "$out/files/by-hand-$app.zip" .)
 done

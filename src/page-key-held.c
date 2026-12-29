@@ -6,7 +6,8 @@
 #include <unistd.h>
 
 int main(void) {
-    static const int pages[] = {KEY_PAGEUP, KEY_PAGEDOWN};
+    /* The last two are the Voyage's and some remotes'. */
+    static const int pages[] = {KEY_PAGEUP, KEY_PAGEDOWN, KEY_F23, KEY_YEN};
     for (int i = 0; i < 32; i++) {
         char path[32];
         unsigned char keys[KEY_MAX / 8 + 1] = {0};

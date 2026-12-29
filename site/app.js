@@ -1,4 +1,6 @@
-import { APPS, MIN_FIRMWARE, Drive, atLeast, countBooks, inspect, install, modelName, problems, uninstall, unreadable, writeCheck } from "./kindle.js";
+import {
+  APPS, MIN_FIRMWARE, Drive, appFile, atLeast, countBooks, inspect, install, modelName, offlineOnly, problems, uninstall, unreadable, writeCheck,
+} from "./kindle.js";
 import { readZip } from "./zip.js";
 import { demoKindle, demoRestart } from "./demo.js";
 
@@ -74,7 +76,7 @@ function start() {
   show(0, `
     <h1>Make your Kindle just an e-reader</h1>
     <p>Unkindle shuts down Amazon's software on a jailbroken Kindle and starts straight into the reading app you choose.
-      Your app can use the internet. Amazon's software cannot.</p>
+      Amazon's software is cut off from the internet. On some models, including the Oasis 3, your app can still use it.</p>
     <p class="box"><strong>To switch back to Amazon's interface at any time, press the power button seven times quickly.</strong>
       Your app returns at the next restart. To remove Unkindle completely, use <strong>Uninstall Unkindle</strong> below.</p>
     ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kindle inside your browser. Nothing real is changed.</div>` : ""}
@@ -107,7 +109,8 @@ function start() {
         <p><strong>This browser cannot write to a drive.</strong> Please open this page in <strong>Chrome</strong> or
           <strong>Edge</strong> on a computer.</p>
         <p>Or do it by hand: unzip one of these, and copy what is inside to the top of the Kindle's drive.
-          <a href="files/by-hand-verso.zip">With Verso</a> · <a href="files/by-hand-koreader.zip">With KOReader</a></p>
+          <a href="files/by-hand-verso.zip">With Verso</a> · <a href="files/by-hand-koreader.zip">With KOReader</a> ·
+          <a href="files/by-hand-koreader-older.zip">With KOReader, for firmware before 5.16.3</a></p>
       </div>`}
     <label class="check"><input type="checkbox" id="agree"><span>I understand the risk and want to go on</span></label>`,
   supported ? [["Set up a Kindle", () => connect(), "main"], ["Uninstall Unkindle", () => connect(true)]] : []);
@@ -256,6 +259,7 @@ function results() {
       <li><span>✓</span><span>${esc(model || "Unknown model")}, firmware ${esc(check.firmware)}</span></li>
       <li><span>✓</span><span>The jailbreak works</span></li>
       <li><span>✓</span><span>Amazon's software can be stopped and blocked</span></li>
+      ${offlineOnly(check) ? `<li><span>–</span><span>It cannot let just one app online, so your reading app will be offline too. Add books by cable</span></li>` : ""}
       <li><span>${check.page_buttons === "yes" ? "✓" : "–"}</span><span>${check.page_buttons === "yes"
         ? "It has page buttons, so you can hold one to skip Unkindle while it starts"
         : "No page buttons found, so you cannot skip Unkindle while it starts. Pressing the power button seven times still works"}</span></li>
@@ -303,6 +307,8 @@ const radio = (name, value, title, note) => `
 
 async function choose() {
   const books = await countBooks(drive);
+  const offline = offlineOnly(kindle.check);
+  if (offline) choice.network = "off";
   if (!kindle.installed && !choice.picked && unreadable(books, "verso").unread > unreadable(books, "verso").total / 2) {
     choice.app = "koreader";
   }
@@ -328,15 +334,15 @@ async function choose() {
         ${radio("strip", "light", "Only the interface", "The home screen, store and ads.")}
       </fieldset>
       <fieldset class="choices"><legend>Internet</legend>
-        ${radio("network", "app", "Only for your reading app", "For its own downloads and syncing. Amazon's software is blocked.")}
-        ${radio("network", "off", "Off for everything", "Wi-Fi stays off.")}
+        ${offline ? "" : radio("network", "app", "Only for your reading app", "For its own downloads and syncing. Amazon's software is blocked.")}
+        ${radio("network", "off", "Off for everything", offline ? "This Kindle cannot let just one app online." : "Wi-Fi stays off.")}
       </fieldset>
       <label class="check"><input type="checkbox" id="bluetooth"${choice.bluetooth ? " checked" : ""}><span>Keep Bluetooth</span>
         <small>For page-turn remotes. Pair them in Amazon's interface first.</small></label>
       <label class="check"><input type="checkbox" id="every"${choice.every ? " checked" : ""}><span>Start every time the Kindle starts</span>
         <small>Untick to try it once, at the next restart only.</small></label>
     </details>
-    <p class="soft">To join a new Wi-Fi network later, switch back to Amazon's interface for a moment. Networks you have already joined keep working.</p>`,
+    ${offline ? "" : `<p class="soft">To join a new Wi-Fi network later, switch back to Amazon's interface for a moment. Networks you have already joined keep working.</p>`}`,
   [["Install", async () => {
     for (const name of ["app", "strip", "network"]) choice[name] = $(`[name=${name}]:checked`).value;
     choice.picked = true;
@@ -380,7 +386,7 @@ async function copy() {
   const stay = (e) => e.preventDefault();
   addEventListener("beforeunload", stay);
   try {
-    const files = { unkindle: await download("unkindle"), app: APPS[choice.app] && (await download(choice.app)) };
+    const files = { unkindle: await download("unkindle"), app: APPS[choice.app] && (await download(appFile(choice.app, kindle.check?.firmware || kindle.firmware))) };
     await install(drive, choice, files, (what, part) => {
       $("#what").textContent = `${what}… ${Math.round(part * 100)}%`;
       $("#bar").value = part;

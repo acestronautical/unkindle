@@ -6,7 +6,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export CALLS="$tmp/calls" FAIL_ON="" UNKINDLE_US="$tmp/us" UNKINDLE_RUN="$tmp/run"
-export UNKINDLE_PASSCODE="$tmp/passcode" UNKINDLE_SUPPLY="$tmp/supply"
+export UNKINDLE_PASSCODE="$tmp/passcode" UNKINDLE_SUPPLY="$tmp/supply" UNKINDLE_PROC="$tmp/proc" UNKINDLE_LOADER="$tmp/loader"
+: >"$UNKINDLE_LOADER"
 mkdir -p "$UNKINDLE_SUPPLY/charger" "$UNKINDLE_SUPPLY/battery"
 echo Battery >"$UNKINDLE_SUPPLY/battery/type"
 echo 1 >"$UNKINDLE_SUPPLY/battery/online"
@@ -66,7 +67,8 @@ fresh() {
     rm -rf "$UNKINDLE_US" "$UNKINDLE_RUN"
     mkdir -p "$UNKINDLE_US/verso"
     cp -R "$here/../device" "$UNKINDLE_US/unkindle"
-    printf '#!/bin/sh\nexit 0\n' >"$UNKINDLE_US/unkindle/kaf-stub"
+    printf '#!/bin/sh\necho kaf-stub >>"$CALLS"\n' >"$UNKINDLE_US/unkindle/kaf-stub"
+    printf '#!/bin/sh\necho kaf-stub-soft >>"$CALLS"\n' >"$UNKINDLE_US/unkindle/kaf-stub-soft"
     # No power button to listen to, as on a Kindle where it cannot be read.
     printf '#!/bin/sh\nexit 1\n' >"$UNKINDLE_US/unkindle/power-presses"
     printf '#!/bin/sh\n%s\n' "${1:-exit 0}" >"$UNKINDLE_US/verso/verso"
@@ -84,6 +86,35 @@ check 'the firewall blocks before it allows anything' '[ "$(head -n 1 "$CALLS")"
 check 'only the app group is let out' 'grep -q -- "--gid-owner 7331 -j ACCEPT" "$CALLS"'
 check 'everything else is rejected last' \
     '[ "$(grep "^iptables -A UNKINDLE_OUT" "$CALLS" | tail -n 1)" = "iptables -A UNKINDLE_OUT -j REJECT" ]'
+
+check 'IPv6 is not touched when the Kindle has none' '! grep -q ip6tables "$CALLS"'
+
+switches="$UNKINDLE_PROC/sys/net/ipv6/conf"
+mkdir -p "$UNKINDLE_PROC/net" "$switches/all" "$switches/default"
+: >"$UNKINDLE_PROC/net/if_inet6"
+: >"$CALLS"
+sh "$here/../device/firewall.sh" on >/dev/null
+check 'IPv6 is filtered where the Kindle can' 'grep -q "^ip6tables -P OUTPUT DROP" "$CALLS"'
+mv "$bin/ip6tables" "$tmp/ip6tables"
+# The computer running this may have a real one in sbin.
+full_path=$PATH
+PATH="$bin:/usr/bin:/bin"
+echo 0 >"$switches/all/disable_ipv6"
+sh "$here/../device/firewall.sh" on >/dev/null
+check 'IPv6 is turned off where it cannot be filtered' '[ "$(cat "$switches/all/disable_ipv6")" = 1 ]'
+rm -rf "$switches"
+fresh
+launch
+check 'nothing is stopped when IPv6 can be neither filtered nor turned off' '[ $code -ne 0 ] && ! grep -q "^stop" "$CALLS"'
+rm -rf "$UNKINDLE_PROC"
+mv "$tmp/ip6tables" "$bin/ip6tables"
+PATH=$full_path
+
+rm "$UNKINDLE_LOADER"
+fresh
+launch
+check 'older firmware gets the helper built for it' 'grep -qx kaf-stub-soft "$CALLS" && ! grep -qx kaf-stub "$CALLS"'
+: >"$UNKINDLE_LOADER"
 
 fresh '[ -e ../WIFI_NO_NET_PROBE ] && echo probe-off'
 launch

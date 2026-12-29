@@ -2,7 +2,9 @@
 import { MODELS } from "./models.js";
 import { crc32 } from "./zip.js";
 
-export const MIN_FIRMWARE = "5.16.3";
+export const MIN_FIRMWARE = "5.12.2.2";
+// Its libraries changed type here, so apps that use them need another build before it.
+const NEW_LIBRARIES = "5.16.3";
 export const APPS = {
   verso: { name: "Verso", folder: "verso", close: "tap the arrow icon at the top right of its home screen", reads: ["epub", "fb2", "pdf", "cbz", "cbt", "md"] },
   koreader: {
@@ -88,7 +90,7 @@ export function modelName(code) {
   let id = 0;
   for (const c of code || "") {
     if (!digits.includes(c)) return null;
-    id = id * 32 + digits.indexOf(c);
+    id = id * (code.length === 2 ? 16 : 32) + digits.indexOf(c);
   }
   const found = Object.entries(MODELS).find(([, ids]) => ids.includes(id));
   return found ? `Kindle ${found[0]}` : null;
@@ -153,12 +155,19 @@ export function unreadable(counts, app) {
 /** Reasons this Kindle cannot run Unkindle, in words for its owner. */
 export function problems(check) {
   const found = [];
-  if (!atLeast(check.firmware || "0", MIN_FIRMWARE) || check.hardfloat !== "yes") {
+  if (!atLeast(check.firmware || "0", MIN_FIRMWARE)) {
     found.push(`Unkindle needs firmware ${MIN_FIRMWARE} or later. This Kindle has ${check.firmware || "an unknown version"}.`);
   }
-  if (check.firewall !== "yes") found.push("This Kindle's firewall cannot single out one app, so Amazon's software could not be blocked.");
   if (check.chpst !== "yes" || check.interface_job !== "yes") found.push("This Kindle's system is laid out differently from the ones Unkindle knows.");
   return found;
+}
+
+/** Whether its firewall can only let everything online or nothing. */
+export const offlineOnly = (check) => check?.firewall === "no";
+
+/** The download with `app` for this firmware. */
+export function appFile(app, firmware) {
+  return app === "koreader" && firmware && !atLeast(firmware, NEW_LIBRARIES) ? "koreader-older" : app;
 }
 
 const find = (files, path) => files.find((f) => f.path === path) || Promise.reject(new Error(`${path} is missing from the download`));

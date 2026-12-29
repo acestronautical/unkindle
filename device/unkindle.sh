@@ -8,7 +8,7 @@
 # crashes in a row, bring the stock interface back.
 # Amazon's software stays blocked from the network until the next restart.
 
-# UNKINDLE_US, UNKINDLE_RUN, UNKINDLE_PASSCODE and UNKINDLE_SUPPLY are for tests.
+# UNKINDLE_US, UNKINDLE_RUN, UNKINDLE_PASSCODE, UNKINDLE_SUPPLY and UNKINDLE_LOADER are for tests.
 US="${UNKINDLE_US:-/mnt/us}"
 RUN="${UNKINDLE_RUN:-/var/tmp/unkindle}"
 HOME_DIR="$US/unkindle"
@@ -16,6 +16,7 @@ CONF="$HOME_DIR/unkindle.conf"
 LOG="$RUN/unkindle.log"
 PASSCODE="${UNKINDLE_PASSCODE:-/var/local/system/userpasswdenabled}"
 SUPPLY="${UNKINDLE_SUPPLY:-/sys/class/power_supply}"
+LOADER="${UNKINDLE_LOADER:-/lib/ld-linux-armhf.so.3}"
 NET_GID=7331
 export NET_GID
 
@@ -34,7 +35,10 @@ NEVER_STOP="x powerd lipcd dbus lab126 system volumd sshd usbnetd usbnetlite usb
 # USB can take /mnt/us away, so run from memory.
 if [ "$(dirname "$0")" != "$RUN" ]; then
     mkdir -p "$RUN" || exit 1
-    cp -f "$HOME_DIR/unkindle.sh" "$HOME_DIR/firewall.sh" "$HOME_DIR/kaf-stub" "$HOME_DIR/power-presses" "$RUN/" || exit 1
+    cp -f "$HOME_DIR/unkindle.sh" "$HOME_DIR/firewall.sh" "$HOME_DIR/power-presses" "$RUN/" || exit 1
+    # It uses the Kindle's own libraries, which changed type in firmware 5.16.3.
+    if [ -e "$LOADER" ]; then stub=kaf-stub; else stub=kaf-stub-soft; fi
+    cp -f "$HOME_DIR/$stub" "$RUN/kaf-stub" || exit 1
     chmod 755 "$RUN/unkindle.sh" "$RUN/firewall.sh" "$RUN/kaf-stub" "$RUN/power-presses"
     exec "$RUN/unkindle.sh" "$@"
 fi
@@ -238,7 +242,9 @@ trap 'exit 1' INT TERM HUP
 
 # Stands in for the interface when powerd asks about it; without it the power button does nothing.
 "$RUN/kaf-stub" >>"$LOG" 2>&1 &
+STUB_PID=$!
 sleep 1
+kill -0 "$STUB_PID" 2>/dev/null || log "the stand-in for the interface is not running; the power button may not work"
 
 for module in splash screensaver ad_screensaver; do
     lipc-set-prop -s com.lab126.blanket unload "$module" 2>/dev/null

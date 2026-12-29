@@ -9,6 +9,8 @@
 
 GID="${NET_GID:-7331}"
 CHAIN=UNKINDLE_OUT
+# For tests.
+PROC="${UNKINDLE_PROC:-/proc}"
 
 block() {
     ipt=$1
@@ -35,16 +37,33 @@ unblock() {
     "$1" -P OUTPUT ACCEPT
 }
 
-each() {
-    "$1" iptables || return 1
-    if [ -e /proc/net/if_inet6 ] && command -v ip6tables >/dev/null 2>&1; then
-        "$1" ip6tables || return 1
+# Most Kindles with IPv6 have nothing to filter it with. It stays off until the next restart.
+ipv6_off() {
+    for which in default all; do
+        switch="$PROC/sys/net/ipv6/conf/$which/disable_ipv6"
+        echo 1 >"$switch" 2>/dev/null
+        [ "$(cat "$switch" 2>/dev/null)" = 1 ] || { echo "IPv6 could not be turned off"; return 1; }
+    done
+}
+
+has_ipv6() { [ -e "$PROC/net/if_inet6" ]; }
+has_filter6() { command -v ip6tables >/dev/null 2>&1; }
+
+on() {
+    if has_ipv6; then
+        if has_filter6; then block ip6tables; else ipv6_off; fi || return 1
     fi
+    block iptables && echo "only the app can use the network"
+}
+
+off() {
+    if has_ipv6 && has_filter6; then unblock ip6tables; fi
+    unblock iptables
 }
 
 case "${1:-}" in
-    on) each block && echo "only the app can use the network" ;;
-    off) each unblock ;;
+    on) on ;;
+    off) off ;;
     status) iptables -L OUTPUT -n -v && iptables -L $CHAIN -n -v ;;
     *) sed -n '4,6s/^# *//p' "$0" >&2; exit 2 ;;
 esac

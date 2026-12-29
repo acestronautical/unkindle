@@ -3,7 +3,7 @@
 # Unkindle
 
 Turns a jailbroken Kindle into just an e-reader. Unkindle shuts down Amazon's software and starts straight
-into the reading app you choose. Your app can use the internet. Amazon's software cannot.
+into the reading app you choose. Amazon's software is cut off from the internet. On some models, your app can still use it.
 
 **To switch back to Amazon's interface at any time, press the power button seven times quickly.** Your app returns at the
 next restart. To remove Unkindle completely, see [Uninstalling](#uninstalling).
@@ -33,7 +33,7 @@ a file called `emergency.sh` from the Kindle's drive at each start.
 
 - **A jailbroken Kindle.** Unkindle does not jailbreak anything. If yours is not, follow the
   [Kindle Modding guide](https://kindlemodding.org/jailbreaking/) first. The setup page checks it for you.
-- **Firmware 5.16.3 or later.**
+- **Firmware 5.12.2.2 or later.** See [which Kindles it works on](#does-it-work-on-my-kindle).
 - **A Kindle that shows up as a USB drive.** Many models from 2024 on do not, and the setup page cannot reach those yet.
 - **No passcode.** Only Amazon's interface can ask for it, so Unkindle does not start while one is set.
 - **A copy of your books**, just in case.
@@ -50,10 +50,16 @@ neither app opens those.
 
 ## Does it work on my Kindle?
 
-| Kindle | Firmware | Status |
+| Kindle | Your app online? | Status |
 |---|---|---|
-| Oasis 3 (2019) | 5.18.2 | Works |
-| Anything else | | Not tested yet |
+| Oasis 3 (2019) | Yes | **Works**, on firmware 5.18.2 |
+| Oasis 2, Paperwhite 4 | Yes | Should work, not tried yet |
+| Paperwhite 2, Paperwhite 3, Voyage | No, everything stays offline | Should work, not tried yet |
+| Paperwhite 5 and later, Basic (2024), Scribe | No, everything stays offline | May work, not tried yet |
+| Anything else | | Unknown |
+
+"Should work" means we looked inside Amazon's software for that model and found everything Unkindle needs. Nobody has run
+it there yet. **Your app online** depends on whether the Kindle's firewall can let one app through and block the rest.
 
 **Please [tell us how it went](../../discussions/new?category=device-reports)**, whether it worked or not. That is how
 this table grows.
