@@ -65,12 +65,16 @@ check 'only the app group is let out' 'grep -q -- "--gid-owner 7331 -j ACCEPT" "
 check 'everything else is rejected last' \
     '[ "$(grep "^iptables -A UNKINDLE_OUT" "$CALLS" | tail -n 1)" = "iptables -A UNKINDLE_OUT -j REJECT" ]'
 
-fresh
+fresh '[ -e ../WIFI_NO_NET_PROBE ] && echo probe-off'
 launch
 check 'the interface stops only after the firewall is up' \
     '[ "$(line "iptables -I OUTPUT 1")" -lt "$(line "stop lab126_gui")" ]'
 check 'the app runs in the network group' 'grep -q "chpst -u 0:7331 ./verso" "$CALLS"'
 check 'closing the app brings the interface back' '[ $code -eq 0 ] && [ "$(tail -n 1 "$CALLS")" = "start lab126_gui" ]'
+check 'the Wi-Fi check is skipped only while the app runs' \
+    'grep -q probe-off "$UNKINDLE_US/verso/verso.log" && [ ! -e "$UNKINDLE_US/WIFI_NO_NET_PROBE" ]'
+check 'the Wi-Fi service restarts after the firewall is up' \
+    '[ "$(line "iptables -I OUTPUT 1")" -lt "$(line "start wifid")" ]'
 check 'auto brightness goes back on' 'grep -q "flAuto 1" "$CALLS"'
 check 'Verso starts already set up' 'grep -q "\"setup_done\": true" "$UNKINDLE_US/verso/data/settings.json"'
 
@@ -110,7 +114,7 @@ check 'jobs listed in also_stop are stopped' 'grep -q "^stop btfd$" "$CALLS"'
 
 printf 'app = verso\nstrip = light\n' >"$UNKINDLE_US/unkindle/unkindle.conf"
 launch
-check 'strip = light stops only the interface' '[ "$(grep -c "^stop" "$CALLS")" -eq 1 ] && grep -q "^stop lab126_gui" "$CALLS"'
+check 'strip = light stops only the interface' '[ "$(grep "^stop" "$CALLS" | tr "\n" " ")" = "stop lab126_gui stop wifid " ]'
 
 touch "$UNKINDLE_PASSCODE"
 launch

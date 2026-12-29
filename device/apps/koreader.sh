@@ -14,3 +14,6 @@ export STARDICT_DATA_DIR=data/dict
 export EXT_FONT_DIR="/usr/java/lib/fonts;/mnt/us/fonts"
 # What koreader.sh reports when it has stopped the interface itself.
 export STOP_FRAMEWORK=yes AWESOME_STOPPED=no CVM_STOPPED=no VOLUMD_STOPPED=yes
+
+# KOReader compares its start script with the copy that script makes, and warns when there is none.
+app_prepare() { cp -f "$APP_DIR/koreader.sh" /var/tmp/koreader.sh; }

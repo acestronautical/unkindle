@@ -76,6 +76,7 @@ esac
 echo $$ >"$RUN/pid"
 APP_PID=""
 RESCUE_PID=""
+NO_PROBE_MADE=""
 FL_AUTO=""
 
 # Each press of the power button puts the Kindle to sleep or wakes it, and powerd reports both without the
@@ -115,6 +116,7 @@ restore() {
     fi
     [ -n "$RESCUE_PID" ] && kill "$RESCUE_PID" 2>/dev/null
     [ -f "$RUN/rescue.pid" ] && kill "$(cat "$RUN/rescue.pid")" 2>/dev/null
+    [ -n "$NO_PROBE_MADE" ] && rm -f "$US/WIFI_NO_NET_PROBE"
     log "starting the stock interface"
     killall kaf-stub 2>/dev/null
     killall -CONT volumd 2>/dev/null
@@ -155,6 +157,15 @@ for job in $SERVICES $(setting also_stop); do
     status "$job" 2>/dev/null | grep -q 'start/running' || continue
     stop "$job" >/dev/null 2>&1 && log "stopped $job"
 done
+
+# Amazon's Wi-Fi service leaves any network from which it cannot reach Amazon, unless this file exists.
+if [ ! -e "$US/WIFI_NO_NET_PROBE" ]; then
+    : >"$US/WIFI_NO_NET_PROBE"
+    NO_PROBE_MADE=1
+fi
+# It only looks when it starts.
+stop wifid >/dev/null 2>&1
+start wifid >/dev/null 2>&1 || log "could not restart the Wi-Fi service"
 
 gid=$NET_GID
 if [ "$(setting network)" = off ]; then

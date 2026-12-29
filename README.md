@@ -22,8 +22,9 @@ Unkindle is not connected to Amazon. Kindle is a trademark of Amazon.
 The kernel, screen drivers, power management and Wi-Fi service are still Amazon's. Its files stay on the
 device, unused.
 
-Today you start Unkindle by hand, and **a restart undoes it**. It writes only to the `unkindle` folder and your
-app's own folder. Starting at power-on is planned.
+Today you start Unkindle by hand, and **a restart undoes it**. It writes only to the `unkindle` folder, your
+app's own folder, and an empty file called `WIFI_NO_NET_PROBE`, which stops Amazon's Wi-Fi service from leaving
+networks where it cannot reach Amazon. Starting at power-on is planned.
 
 ## Before you start
 
@@ -41,7 +42,7 @@ downloaded for you. Back up your books first.
 
 | Kindle | Firmware | Status |
 |---|---|---|
-| Oasis 3 (2019) | 5.18.2 | Works by hand with Verso: starting, sleep and wake, page buttons, rescue. Wi-Fi in the app and covers are not tested yet. |
+| Oasis 3 (2019) | 5.18.2 | Works, started by hand, with Verso and KOReader: sleep and wake, Wi-Fi for the app only, rescue. Sleep covers are not tested yet. |
 | Anything else | | Untested |
 
 **Did it work on yours?** Please [send a device report](../../issues/new?template=device-report.md), whether it
@@ -83,8 +84,7 @@ Edit `unkindle/unkindle.conf` on the Kindle.
 To run your own app, fill in `unkindle/apps/custom.sh`.
 
 **Verso** starts with setup already done and update checks off. Existing settings are left alone.
-**KOReader** has a profile, but it has not been tested yet. Its own updater does not work this way; copy new
-releases over by hand.
+**KOReader** cannot update itself this way. Install new versions with `deploy.sh app`.
 
 ## Planned
 
