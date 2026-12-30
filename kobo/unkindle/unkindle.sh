@@ -214,6 +214,14 @@ while [ $starts -lt 8 ]; do
         if cable_in && share_drive; then
             starts=0
             crashes=0
+            # From the setup page, or from Kobo. The Kobo takes it in when it starts.
+            if [ -e "$US/.kobo/KoboRoot.tgz" ]; then
+                log "restarting for an update"
+                cp "$LOG" "$HOME_DIR/unkindle.log" 2>/dev/null
+                sync
+                reboot
+                exit 0
+            fi
             # The setup page may have removed or changed it.
             [ -f "$APP_DIR/$APP_CMD" ] && [ -f "$HOME_DIR/unkindle.sh" ] && continue
             stock "$APP_NAME or Unkindle is no longer there"

@@ -145,6 +145,17 @@ check 'ejecting it checks it, and opens the app again' '[ "$(line "^dosfsck")" -
 
 fresh "$once"
 cable 2
+mkdir "$UNKINDLE_US/.kobo"
+: >"$UNKINDLE_US/.kobo/KoboRoot.tgz"
+COMPUTER=yes
+export COMPUTER
+start
+unset COMPUTER
+check 'an update from a computer has the Kobo restart, and into the app again' \
+    '[ "$(count "^reboot")" -eq 1 ] && [ "$(count "^app")" -eq 1 ] && [ ! -e "$UNKINDLE_ROOT/stock-once" ]'
+
+fresh "$once"
+cable 2
 start
 check 'with a charger the app comes back too' '[ "$(count "^mount -t vfat")" -eq 1 ] && [ "$(count "^app")" -gt 1 ]'
 
