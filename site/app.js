@@ -104,18 +104,12 @@ function start() {
   show(0, `
     <h1>Make your Kindle just an e-reader</h1>
     ${brandOption()}
-    <p>Unkindle shuts down Amazon's software on a jailbroken Kindle and starts straight into the reading app you choose.
-      Amazon's software is cut off from the internet. On some models, including the Oasis 3, your app can still use it.</p>
-    <p class="box"><strong>To switch back to Amazon's interface at any time, press the power button seven times quickly.</strong>
-      Your app returns at the next restart. To remove Unkindle completely, use <strong>Uninstall Unkindle</strong> below.</p>
+    <p>Your Kindle opens into the reading app you choose, instead of Amazon's store and home screen. Amazon's software is shut down
+      and cut off from the internet.</p>
+    <p>Your books stay, and you can undo it here at any time.</p>
     ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kindle inside your browser. Nothing real is changed.</div>` : ""}
-    <div class="box warn">
-      <p><strong>This is experimental, and it is your risk.</strong> Changing how a Kindle starts could stop it working.
-        Unkindle changes no system files, which keeps that unlikely, but so far it has only been tested on a Kindle Oasis 3.</p>
-    </div>
     <details>
       <summary>How does it work?</summary>
-      <p><strong>While you read, Amazon's interface is not running.</strong> It is shut down, not hidden.</p>
       <ol>
         <li>The Kindle starts, and Amazon's interface loads as it always does.</li>
         <li>Unkindle shuts it down, blocks Amazon's software from the internet, and opens your app.</li>
@@ -142,7 +136,7 @@ function start() {
           <a href="files/by-hand-verso.zip">With Verso</a> · <a href="files/by-hand-koreader.zip">With KOReader</a> ·
           <a href="files/by-hand-koreader-older.zip">With KOReader, for firmware before 5.16.3</a></p>
       </div>`}
-    <label class="check"><input type="checkbox" id="agree"><span>I understand the risk and want to go on</span></label>`,
+    <label class="check"><input type="checkbox" id="agree"><span>This is only tested on an Oasis 3, and I know it could stop my Kindle from working</span></label>`,
   supported ? [["Set up a Kindle", () => connect(), "main"], ["Uninstall Unkindle", () => connect(true)]] : []);
   onBrand();
   const button = $(".buttons button");
@@ -306,10 +300,8 @@ function manage() {
     <h1>Unkindle is on this Kindle</h1>
     <p>It is set up with <strong>${esc(app)}</strong>, and ${on ? "starts with the Kindle" : "does <strong>not</strong> start with the Kindle"}.</p>
     ${kindle.settings.app === "kuiwi" ? versions("kuiwi", kindle.kuiwi) : ""}
-    <h2>Uninstall</h2>
-    <p>This removes Unkindle completely and brings back Amazon's software. Your books stay. It takes effect at the next restart.</p>
-    <label class="check"><input type="checkbox" id="apps"><span>Also delete Kuiwi, Verso and KOReader</span>
-      <small>This includes their highlights, notes and reading positions.</small></label>`,
+    <label class="check"><input type="checkbox" id="apps"><span>When uninstalling, delete Kuiwi, Verso and KOReader too</span>
+      <small>With their highlights, notes and reading positions. Your books stay either way.</small></label>`,
   [["Change or update", () => {
     const s = kindle.settings;
     if (APPS[s.app]) choice.app = s.app;
@@ -317,7 +309,7 @@ function manage() {
     if (["app", "off"].includes(s.network)) choice.network = s.network;
     choice.bluetooth = !(s.also_stop || "").split(/\s+/).includes("btfd");
     choose();
-  }], ["Uninstall Unkindle", async () => {
+  }, "main"], ["Uninstall Unkindle", async () => {
     await uninstall(drive, { apps: $("#apps").checked });
     removed();
   }]]);
@@ -375,7 +367,7 @@ async function choose() {
       <label class="check"><input type="checkbox" id="every"${choice.every ? " checked" : ""}><span>Start every time the Kindle starts</span>
         <small>Untick to try it once, at the next restart only.</small></label>
     </details>
-    ${offline ? "" : `<p class="soft">Kuiwi can join Wi-Fi networks itself. With other apps, to join a new Wi-Fi network later, switch back to Amazon's interface for a moment. Networks you have already joined keep working.</p>`}`,
+    ${offline ? "" : `<p class="soft" id="joining">To join a new Wi-Fi network later, switch back to Amazon's interface for a moment. Those you have already joined keep working.</p>`}`,
   [["Install", async () => {
     for (const name of ["app", "strip", "network"]) choice[name] = $(`[name=${name}]:checked`).value;
     choice.picked = true;
@@ -397,6 +389,8 @@ async function choose() {
   const update = () => {
     const app = $("[name=app]:checked").value;
     $("#custom").hidden = app !== "custom";
+    // Kuiwi joins networks itself.
+    if ($("#joining")) $("#joining").hidden = app === "kuiwi";
     const { total, unread, formats } = unreadable(books, app);
     $("#books").hidden = !unread;
     if (!unread) return;
