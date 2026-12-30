@@ -2,122 +2,96 @@
 
 # Unkindle
 
-**De-Amazon your Kindle.** Unkindle turns a jailbroken Kindle into just an e-reader. It shuts down Amazon's software and starts
-straight into the open-source reading app you choose: [Kuiwi](https://github.com/acestronautical/kuiwi),
-[KOReader](https://github.com/koreader/koreader), [Verso](https://github.com/ShaderCompilation/Verso) or your own. Amazon's
-software is cut off from the internet. On some models, your app can still use it.
+**Make your Kindle or Kobo just an e-reader.** Unkindle shuts down the software it came with and starts straight into an
+open-source reading app. No store, no ads and no account.
 
-<p align="center"><img src="site/preview.png" width="90%" alt="Kuiwi, the reading app Unkindle starts on an Oasis: a library of covers, and a page of a book"></p>
+<p align="center"><img src="site/preview.png" width="90%" alt="Kuiwi, a reading app Unkindle can start: a library of covers, and a page of a book"></p>
 
-**To switch back to Amazon's interface at any time, press the power button seven times quickly.** Your app returns at the
-next restart. To remove Unkindle completely, see [Uninstalling](#uninstalling).
+### [Set it up →](https://acestronautical.github.io/unkindle/)
 
-### [Set up your Kindle →](https://acestronautical.github.io/unkindle/)
+This runs in Chrome or Edge on a computer, with nothing to install, and can undo it all. To look around first, try it
+[with a pretend Kindle](https://acestronautical.github.io/unkindle/?demo).
 
-It runs in Chrome or Edge on a computer, with nothing to install. The same page uninstalls it. To look around
-first, [try it with a pretend Kindle](https://acestronautical.github.io/unkindle/?demo), or
-[try Kuiwi itself in your browser](https://acestronautical.github.io/kuiwi/).
+**To go back to the original software at any time, press the power button seven times quickly.** Your reading app returns at the next
+restart.
 
 > [!WARNING]
-> **This is experimental and it is your risk.** Changing how a Kindle starts could stop it working. Unkindle changes no
-> system files, which keeps that unlikely, but it has only been tested on one model. There is no warranty.
+> **This is experimental, and at your own risk.** Changing how an e-reader starts could stop it working. It has only been tested
+> on the two models below.
 
-## How it works
+## Does it work on mine?
 
-1. **The Kindle starts**, and Amazon's interface loads as it always does.
-2. **Unkindle shuts it down**, blocks Amazon's software from the internet, and opens your app.
-3. **You read.** Of Amazon's software, only the parts the hardware needs are left: power, screen, USB, Bluetooth and Wi-Fi.
-4. **If your app closes or crashes, it opens again.** Amazon's interface stays off until you ask for it.
+| | Status | Your app online? |
+|---|---|---|
+| Kindle Oasis 3 (2019) | **Works** | Yes |
+| Kobo Libra 2 | **Works.** The setup page offers it once Kuiwi 1.3 is out | Yes |
+| Kindle Oasis 2, Paperwhite 4 | Should work, not tried yet | Yes |
+| Kindle Paperwhite 2 and 3, Voyage | Should work, not tried yet | No |
+| Kindle Paperwhite 5 and later, Basic (2024), Scribe | May work, not tried yet | No |
 
-Nothing of Amazon's is deleted. The jailbreak runs a file called `emergency.sh` from the Kindle's drive at each start, which
-starts Unkindle.
+Where your app cannot be online, add books by cable. Other Kobos do not work yet.
 
-## What you need
+**Please [say how it went](../../discussions/new?category=device-reports)**, whether it worked or not.
 
-- **A jailbroken Kindle.** Unkindle does not jailbreak anything. If yours is not, follow the
-  [Kindle Modding guide](https://kindlemodding.org/jailbreaking/) first. The setup page checks it for you.
-- **Firmware 5.12.2.2 or later.** See [which Kindles it works on](#does-it-work-on-my-kindle).
-- **A Kindle that shows up as a USB drive.** Many models from 2024 on do not, and the setup page cannot reach those yet.
-- **No passcode.** Only Amazon's interface can ask for it, so Unkindle does not start while one is set.
-- **A copy of your books**, just in case.
+**A Kindle** has to be [jailbroken](https://kindlemodding.org/jailbreaking/) first, with firmware 5.12.2.2 or later, no passcode, and
+show up as a USB drive, which many from 2024 on do not. The setup page checks it for you. **A Kobo** needs no jailbreak.
 
-## Apps
+## Reading apps
 
 | | [Kuiwi](https://github.com/acestronautical/kuiwi) | [Verso](https://github.com/ShaderCompilation/Verso) | [KOReader](https://github.com/koreader/koreader) |
 |---|---|---|---|
 | Good for | Made for Unkindle, with a web browser | Simple reading | The most features |
 | Opens | EPUB, MOBI, AZW3, FB2, HTML | EPUB, PDF, FB2, comics | All of those, plus DjVu and more |
-| Kindles | **Oasis 2 and 3 only, so far** | All below | All below |
+| Works on | Oasis 2 and 3, Libra 2 | All Kindles above | All Kindles above |
 
-The setup page suggests Kuiwi where it works, and Verso elsewhere.
-
-You can switch at any time, or use an app of your own. Books bought from Amazon are usually locked to its software, and
-none of these apps open those.
-
-## Does it work on my Kindle?
-
-| Kindle | Your app online? | Status |
-|---|---|---|
-| Oasis 3 (2019) | Yes | **Works**, on firmware 5.18.2 |
-| Oasis 2, Paperwhite 4 | Yes | Should work, not tried yet |
-| Paperwhite 2, Paperwhite 3, Voyage | No, everything stays offline | Should work, not tried yet |
-| Paperwhite 5 and later, Basic (2024), Scribe | No, everything stays offline | May work, not tried yet |
-| Anything else | | Unknown |
-
-**A Kobo Libra 2** works too, without a jailbreak. The setup page offers it once Kuiwi 1.3 is out.
-
-"Should work" means that model's software has everything Unkindle needs, but nobody has tried it. **Your app online** depends
-on whether the Kindle's firewall can let one app through.
-
-**Please [say how it went](../../discussions/new?category=device-reports)**, whether it worked or not.
+On a Kindle you can switch between them, or use an app of your own. You can also
+[try Kuiwi in your browser](https://acestronautical.github.io/kuiwi/). None of them open books that are locked to Amazon or Kobo.
 
 ## Adding books
 
-**With Calibre or by cable:** plug the Kindle in and close the reading app. The drive appears in a few seconds, and Amazon's
-interface stays off. Eject it to go back to reading.
+Plug it into a computer, by itself or with Calibre:
 
-- **In Kuiwi,** tap **Connect** when it asks.
-- **In Verso,** tap **Exit to connect to computer** when it asks, or the arrow icon at the top right of its home screen.
-- **In KOReader,** tap near the top for the menu, open its last tab, then choose Exit.
+- **Kuiwi:** tap **Connect** when it asks.
+- **Verso:** tap **Exit to connect to computer** when it asks.
+- **KOReader:** tap near the top for the menu, open its last tab, then choose Exit.
 
-**For Verso, set Calibre to send EPUB.** It sends Amazon's formats to a Kindle by default, and Verso cannot open those. With
-the Kindle connected, click the arrow beside **Device**, choose **Configure this device**, tick **EPUB** and move it to the
-top.
+Eject it to go back to reading. Kuiwi can also get books over Wi-Fi, in Settings, Extras.
 
-**Over Wi-Fi:** in Kuiwi, open Settings, Extras. In Verso, look for Transfer or Calibre, and in KOReader for Calibre.
+**For Verso, set Calibre to send EPUB.** With the Kindle connected, click the arrow beside **Device**, choose **Configure this
+device**, tick **EPUB** and move it to the top.
 
-## Switching back to Amazon's interface
+## If something goes wrong
 
-This lasts until the next restart. Then your app opens again.
-
-| When | What to do |
+| | |
 |---|---|
-| **Any time, even if the app is frozen** | **Press the power button seven times quickly** |
-| While the Kindle starts | Hold a page button until the home screen has been up for 15 seconds |
+| The app is frozen, or you want the original software | Press the power button seven times quickly, and wait a minute or two |
 | Nothing responds | Hold the power button for about 40 seconds to restart |
+| You want to skip Unkindle once | Hold a page button while it starts. On a Kindle, until the home screen has been up for 15 seconds |
 
-It takes a minute or two to appear.
+If your app keeps closing as soon as it opens, the original software comes back by itself.
 
-**If something is broken, you end up in Amazon's interface.** That happens when the app closes three times in a row as soon
-as it opens. If three starts in a row fail, Unkindle sits out the next restart, and then tries at every other one. Once a
-start works, it is back to three tries.
+- **Unplug it before you restart it.** Unkindle cannot start while a computer has its drive.
+- **On a Kindle, Amazon's software can use Wi-Fi until your app appears.** Turn on airplane mode before a restart to prevent that.
+- **To join a new Wi-Fi network** with Verso or KOReader, go back to Amazon's interface for a moment. Kuiwi does it itself.
 
 ## Uninstalling
 
-Open the [setup page](https://acestronautical.github.io/unkindle/) and choose **Uninstall Unkindle**. Your books stay, and
-after a restart the Kindle runs Amazon's software as it did before. If you cannot use the page, delete `emergency.sh` from
-the Kindle's drive and restart. That stops Unkindle from starting, but leaves its files.
+Open the [setup page](https://acestronautical.github.io/unkindle/) and choose **Uninstall Unkindle**, or **Undo it** for a Kobo. Your
+books stay, and after a restart it is as it was before.
 
-## Good to know
+Without the page, put an empty file called `UNKINDLE_OFF` on the drive and restart. Unkindle then no longer starts, but its files stay.
 
-- **Unplug the Kindle before you restart it.** While a computer has its drive, Unkindle cannot start, and you get
-  Amazon's interface.
-- **Until your app appears, Amazon's software can use Wi-Fi.** Turn on airplane mode before a restart to prevent that.
-- **To join a new Wi-Fi network,** use Kuiwi's settings. With other apps, and to pair a Bluetooth remote, switch back to
-  Amazon's interface for a moment. It remembers them.
-- **After you switch back,** Amazon's software stays blocked from the internet until the next restart.
+## How it works
 
-## Settings
+Nothing of Amazon's or Kobo's is deleted. Their software is stopped each time the device starts, and then your app opens. If the app
+closes, it opens again.
+
+- **On a Kindle,** the jailbreak starts Unkindle. Only what the hardware needs keeps running: power, screen, USB, Bluetooth and
+  Wi-Fi. A firewall keeps Amazon's software off the internet.
+- **On a Kobo,** all of Kobo's software is stopped. When you go back to it, it stays offline unless you choose otherwise during setup.
+
+<details>
+<summary>Settings, for a Kindle</summary>
 
 The setup page covers most of these. They are in `unkindle/unkindle.conf` on the Kindle's drive.
 
@@ -128,21 +102,18 @@ The setup page covers most of these. They are in `unkindle/unkindle.conf` on the
 | `keep`, `also_stop` | Exceptions, by job name. `also_stop = btfd` turns off Bluetooth |
 | `network` | `app` lets only your app online, `off` blocks everything and turns Wi-Fi off |
 
-Kuiwi updates itself. For other apps, run the setup page again. Your reading data is kept.
+`unkindle/unkindle.log` and `unkindle/autostart.log` say what happened.
 
-If something goes wrong, `unkindle/unkindle.log` and `unkindle/autostart.log` say what happened.
+</details>
 
-What is planned is in [Kuiwi's roadmap](https://github.com/acestronautical/kuiwi/blob/main/ROADMAP.md).
-
-## Working on it
-
-[CONTRIBUTING.md](CONTRIBUTING.md) says how to build and test Unkindle, work over SSH and add an app.
+What is planned is in [Kuiwi's roadmap](https://github.com/acestronautical/kuiwi/blob/main/ROADMAP.md). To build it or add an app, see
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence and credits
 
 Unkindle is [MIT licensed](LICENSE). Its firewall and sleep helper started in
 [Folio OS](https://github.com/acestronautical/folio-os), and its list of Kindle models comes from
-[FBInk](https://github.com/NiLuJe/FBInk). [Verso](https://github.com/ShaderCompilation/Verso)
-and [KOReader](https://github.com/koreader/koreader) are separate projects under the AGPL-3.0.
+[FBInk](https://github.com/NiLuJe/FBInk). [Verso](https://github.com/ShaderCompilation/Verso) and
+[KOReader](https://github.com/koreader/koreader) are separate projects under the AGPL-3.0.
 
-Unkindle is not affiliated with Amazon. Kindle is a trademark of Amazon.
+Unkindle is not affiliated with Amazon or Rakuten Kobo. Kindle is a trademark of Amazon, and Kobo of Rakuten Kobo.
