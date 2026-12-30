@@ -75,10 +75,26 @@ async function download(name) {
   }
 }
 
+/** Which kind of e-reader, on the first page of each. */
+const brandOption = () => !offerKobo ? "" : `
+  <fieldset class="choices side"><legend hidden>Your e-reader</legend>
+    ${["Kindle", "Kobo"].map((name) => `<label><input type="radio" name="brand" value="${name}"${name === brand ? " checked" : ""}><span>${name}</span></label>`).join("")}
+  </fieldset>`;
+
+function onBrand() {
+  document.querySelectorAll("[name=brand]").forEach((option) => (option.onchange = () => {
+    brand = option.value;
+    start();
+    $("[name=brand]:checked").focus();
+  }));
+}
+
 function start() {
+  if (brand === "Kobo") return koboStart();
   const supported = demo || "showDirectoryPicker" in window;
   show(0, `
     <h1>Make your Kindle just an e-reader</h1>
+    ${brandOption()}
     <p>Unkindle shuts down Amazon's software on a jailbroken Kindle and starts straight into the reading app you choose.
       Amazon's software is cut off from the internet. On some models, including the Oasis 3, your app can still use it.</p>
     <p class="box"><strong>To switch back to Amazon's interface at any time, press the power button seven times quickly.</strong>
@@ -119,6 +135,7 @@ function start() {
       </div>`}
     <label class="check"><input type="checkbox" id="agree"><span>I understand the risk and want to go on</span></label>`,
   supported ? [["Set up a Kindle", () => connect(), "main"], ["Uninstall Unkindle", () => connect(true)]] : []);
+  onBrand();
   const button = $(".buttons button");
   if (!button) return;
   button.disabled = true;
@@ -463,22 +480,13 @@ ${lines}
 
 // ---- Kobo ----
 
-function chooseBrand() {
-  brand = "Kindle";
-  show(0, `
-    <h1>Which e-reader do you have?</h1>
-    <p>Unkindle makes it just an e-reader: it starts straight into an open-source reading app, and what came with it stays closed
-      and offline.</p>`,
-  [["Kindle", start, "main"], ["Kobo", koboStart, "main"]]);
-}
-
 function koboStart() {
-  brand = "Kobo";
   const supported = demo || "showDirectoryPicker" in window;
   show(0, `
     <h1>Make your Kobo just an e-reader</h1>
+    ${brandOption()}
     <p>Your Kobo starts straight into <a href="https://acestronautical.github.io/kuiwi/" target="_blank" rel="noopener">Kuiwi</a>, an
-      open-source reading app. None of Kobo's own software runs, so nothing is left that could send anything.</p>
+      open-source reading app. While it does, none of Kobo's software runs, not even in the background. Only Kuiwi can use Wi-Fi.</p>
     <p class="box"><strong>To go back to Kobo's own software at any time, press the power button seven times quickly.</strong>
       Kuiwi returns at the next restart. To remove Unkindle completely, come back to this page.</p>
     ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kobo inside your browser. Nothing real is changed.</div>` : ""}
@@ -496,7 +504,8 @@ function koboStart() {
     ${supported ? "" : `<div class="box"><p><strong>This browser cannot write to a drive.</strong> Please open this page in
       <strong>Chrome</strong> or <strong>Edge</strong> on a computer.</p></div>`}
     <label class="check"><input type="checkbox" id="agree"><span>I understand the risk and want to go on</span></label>`,
-  supported ? [["Set up or change a Kobo", koboConnect, "main"], ["Back", chooseBrand]] : [["Back", chooseBrand]]);
+  supported ? [["Set up a Kobo", koboConnect, "main"], ["Uninstall Unkindle", koboConnect]] : []);
+  onBrand();
   if (!supported) return;
   const button = $(".buttons button");
   button.disabled = true;
@@ -512,7 +521,7 @@ function koboConnect() {
       <li>Wait until it appears as a drive called <strong>KOBOeReader</strong>.</li>
       <li>Click the button, choose that drive, and allow this page to change it.</li>
     </ol>`,
-  [["Choose the Kobo", koboPick, "main"], ["Back", koboStart]]);
+  [["Choose the Kobo", koboPick, "main"], ["Back", start]]);
 }
 
 async function koboPick() {
@@ -541,23 +550,23 @@ async function koboPick() {
 }
 
 function koboReady(found) {
-  const wifi = found.settings.stock_wifi === "on";
+  const blocked = found.settings.stock_wifi !== "on";
   show(3, `
     <h1>${found.installed ? "Unkindle is on this Kobo" : "Your Kobo is ready"}</h1>
     <ul class="results"><li><span>✓</span><span>${esc(found.model)}, software ${esc(found.firmware || "unknown")}</span></li></ul>
-    <label class="check"><input type="checkbox" id="wifi"${wifi ? " checked" : ""}><span>Let Kobo's own software use Wi-Fi</span>
-      <small>Only matters when you go back to it, such as to buy or borrow books. Otherwise it stays offline there too.</small></label>
+    <label class="check"><input type="checkbox" id="wifi"${blocked ? " checked" : ""}><span>Block Wi-Fi in Kobo's own interface</span>
+      <small>For when you switch back to it. Kuiwi can always use Wi-Fi. Untick this if you want to buy or borrow books there.</small></label>
     ${found.installed ? `
       <h2>Uninstall</h2>
       <p>This removes Unkindle, and Kobo's software is back at the next restart. Your books stay.</p>
       <label class="check"><input type="checkbox" id="apps"><span>Also delete Kuiwi</span>
         <small>This includes its highlights, notes and reading positions.</small></label>` : ""}`,
-  [[found.installed ? "Update" : "Install", () => koboCopy({ stock_wifi: $("#wifi").checked ? "on" : "off" }), "main"],
+  [[found.installed ? "Update" : "Install", () => koboCopy({ stock_wifi: $("#wifi").checked ? "off" : "on" }), "main"],
     ...(found.installed ? [["Uninstall Unkindle", async () => {
       await kobo.uninstall(drive, { apps: $("#apps").checked });
       show(5, `
         <h1>Unkindle is uninstalled</h1>
-        <p>Eject the drive, unplug the cable, and restart the Kobo to finish.</p>`, [["Start again", chooseBrand]]);
+        <p>Eject the drive, unplug the cable, and restart the Kobo to finish.</p>`, [["Start again", start]]);
     }]] : [["Back", koboConnect]])]);
 }
 
@@ -604,8 +613,7 @@ function koboDone() {
       <li><strong>To skip Kuiwi while the Kobo starts,</strong> hold a page button.</li>
       <li><strong>To remove Unkindle,</strong> come back to this page.</li>
     </ul>`,
-  [["Finish", chooseBrand, "main"]]);
+  [["Finish", start, "main"]]);
 }
 
-if (offerKobo) chooseBrand();
-else start();
+start();
