@@ -6,8 +6,9 @@ import { readZip } from "./zip.js";
 import { demoKindle, demoKobo, demoRestart } from "./demo.js";
 
 const demo = new URLSearchParams(location.search).has("demo");
-// Kobos are not announced yet: Kuiwi has to be released for them first. A copy on one's own computer has them.
-const offerKobo = new URLSearchParams(location.search).has("kobo") || ["localhost", "127.0.0.1"].includes(location.hostname);
+// Which versions there are. Kobos are only offered once there is a Kuiwi for them.
+const newest = await fetch("files/versions.json").then((reply) => (reply.ok ? reply.json() : {})).catch(() => ({}));
+const offerKobo = "kuiwi-kobo" in newest;
 let brand = "Kindle";
 const REPO = "https://github.com/acestronautical/unkindle";
 const JAILBREAK = "https://kindlemodding.org/jailbreaking/";
@@ -90,13 +91,8 @@ function onBrand() {
 }
 
 /** What an update to Kuiwi changes, in words. `now` is nothing for versions that did not say. */
-async function versions(file, now) {
-  let next = null;
-  try {
-    next = (await (await fetch("files/versions.json")).json())[file];
-  } catch (e) {
-    console.error(e);
-  }
+function versions(file, now) {
+  const next = newest[file];
   if (!next) return "";
   if (now === next) return `<p>You have the newest Kuiwi, <strong>${esc(next)}</strong>.</p>`;
   return `<p>Kuiwi ${esc(now || "(an earlier version)")} → <strong>${esc(next)}</strong></p>`;
@@ -303,13 +299,13 @@ function results() {
   [["Continue", choose, "main"]]);
 }
 
-async function manage() {
+function manage() {
   const app = APPS[kindle.settings.app]?.name || kindle.settings.app || "an app";
   const on = kindle.startup === "unkindle";
   show(3, `
     <h1>Unkindle is on this Kindle</h1>
     <p>It is set up with <strong>${esc(app)}</strong>, and ${on ? "starts with the Kindle" : "does <strong>not</strong> start with the Kindle"}.</p>
-    ${kindle.settings.app === "kuiwi" ? await versions("kuiwi", kindle.kuiwi) : ""}
+    ${kindle.settings.app === "kuiwi" ? versions("kuiwi", kindle.kuiwi) : ""}
     <h2>Uninstall</h2>
     <p>This removes Unkindle completely and brings back Amazon's software. Your books stay. It takes effect at the next restart.</p>
     <label class="check"><input type="checkbox" id="apps"><span>Also delete Kuiwi, Verso and KOReader</span>
@@ -546,12 +542,12 @@ async function koboPick() {
       <p>Eject it, unplug it, and let it restart. Then come back here.</p>`,
     [["Try again", koboConnect, "main"]]);
   }
-  await koboReady(found);
+  koboReady(found);
 }
 
-async function koboReady(found) {
+function koboReady(found) {
   const blocked = found.settings.stock_wifi !== "on";
-  const news = found.installed ? await versions("kuiwi-kobo", found.version) : "<p>This takes a minute or two.</p>";
+  const news = found.installed ? versions("kuiwi-kobo", found.version) : "<p>This takes a minute or two.</p>";
   const button = !found.installed ? "Install" : news.includes("newest") ? "Install again" : "Update";
   show(3, `
     <h1>${found.installed ? "Unkindle is on this Kobo" : "Your Kobo is ready"}</h1>

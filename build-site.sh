@@ -10,18 +10,20 @@ mkdir -p dist/site/files downloads
 cp site/* assets/icon.svg dist/site/
 (cd dist && zip -qrX "$out/files/unkindle.zip" unkindle)
 
-# For the Kobo part of the page, which only shows with ?kobo so far. KUIWI_KOBO is a zip of a build to try.
-if [ -n "${KUIWI_KOBO:-}" ]; then
+# The page offers Kobos when there is a Kuiwi for them: in apps.txt, or KUIWI_KOBO, a zip of a build to try.
+[ -z "${KUIWI_KOBO:-}" ] || cp "$KUIWI_KOBO" "$out/files/kuiwi-kobo.zip"
+if [ -n "${KUIWI_KOBO:-}" ] || grep -q '^kuiwi-kobo ' apps.txt; then
     ./kobo/build.sh
     (cd dist/kobo && zip -qrX "$out/files/unkindle-kobo.zip" KoboRoot.tgz unkindle)
-    cp "$KUIWI_KOBO" "$out/files/kuiwi-kobo.zip"
 fi
 
 grep -v '^#' apps.txt | while read -r app folder sum url; do
     file="downloads/${url##*/}"
     [ -f "$file" ] || { curl -fsSL -o "$file.part" "$url" && mv "$file.part" "$file"; }
     [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" = "$sum" ] || { rm -f "$file"; echo "$app does not match its checksum" >&2; exit 1; }
-    cp "$file" "dist/site/files/$app.zip"
+    # One of ours comes first.
+    [ -f "dist/site/files/$app.zip" ] || cp "$file" "dist/site/files/$app.zip"
+    [ "$app" != kuiwi-kobo ] || continue
 
     # For browsers that cannot write to a drive.
     rm -rf dist/by-hand
