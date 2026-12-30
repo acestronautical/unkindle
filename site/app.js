@@ -447,8 +447,9 @@ function done() {
     <ul>
       <li><strong>To add books with Calibre or by cable,</strong> plug the Kindle in and ${choice.app === "kuiwi" ? APPS.kuiwi.close : `close ${esc(name)}`}${choice.app === "verso" ? ", or tap <strong>Exit to connect to computer</strong> when it asks" : ""}.
         The drive appears in a few seconds. Eject it to go back to reading.</li>
-      ${choice.app === "verso" ? `<li><strong>Set Calibre to send EPUB,</strong> which it does not do for a Kindle by default. With the Kindle connected, click the arrow beside
-        <strong>Device</strong>, choose <strong>Configure this device</strong>, tick <strong>EPUB</strong> and move it to the top.</li>` : ""}
+      ${choice.app !== "custom" ? `<li><strong>Set Calibre to send EPUB,</strong> once. Otherwise it converts them for a Kindle first. With the Kindle connected, click the arrow beside
+        <strong>Device</strong>, choose <strong>Configure this device</strong>, tick <strong>EPUB</strong> and move it to the top.${choice.app === "verso" ? "" : " Tick <strong>CBZ</strong> and <strong>CBR</strong> too if you read comics."}
+        Calibre asks whether you are sure, as it only knows Amazon's software. Choose <strong>Yes</strong>.</li>` : ""}
       <li><strong>To remove Unkindle completely,</strong> come back here and choose <strong>Uninstall Unkindle</strong>.</li>
     </ul>
     <h2>Did it work?</h2>
