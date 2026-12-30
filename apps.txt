@@ -1,5 +1,6 @@
 # Apps deploy.sh can install, at versions we have checked: name, folder, SHA-256, download.
-kuiwi kuiwi b932f684833dfb9f6b18e372e2c606f614e3711e0e8399adcc8bfbe1e46571e1 https://github.com/acestronautical/kuiwi/releases/download/v1.2.0/kuiwi-kindle.zip
+kuiwi kuiwi 3a8ab2b5ac8bbc1d144af3753961a821c63a4547b2d48ca53878b9242a083fab https://github.com/acestronautical/kuiwi/releases/download/v1.3.0/kuiwi-kindle.zip
+kuiwi-kobo kuiwi 00a4e903991dc642f725819868a9962dd3381769004532f6a96b40acdd6c45d1 https://github.com/acestronautical/kuiwi/releases/download/v1.3.0/kuiwi-kobo.zip
 verso verso ba86eec2b2d762aa28b8690516928dd993c2f5000a14979d7f30d44411a5debe https://github.com/ShaderCompilation/Verso/releases/download/v0.6.8/verso-0.6.8.zip
 koreader koreader 3343a916d12f36c01b59df1f65bd83ff5616e6c2a4dfbe919e7fa1400b8b1bbb https://github.com/koreader/koreader/releases/download/v2026.07.1/koreader-kindlehf-v2026.07.1.zip
 # For firmware before 5.16.3.

@@ -24,7 +24,7 @@ next restart.
 | | Status | Can go online? |
 |---|---|---|
 | Kindle Oasis 3 (2019) | **Works** | Yes |
-| Kobo Libra 2 | **Works.** The setup page offers it once Kuiwi 1.3 is out | Yes |
+| Kobo Libra 2 | **Works** | Yes |
 | Kindle Oasis 2, Paperwhite 4 | Should work, not tried yet | Yes |
 | Kindle Paperwhite 2 and 3, Voyage | Should work, not tried yet | No |
 | Kindle Paperwhite 5 and later, Basic (2024), Scribe | May work, not tried yet | No |

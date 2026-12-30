@@ -25,8 +25,8 @@ sh tests/kobo.sh                      # the same for a Kobo
 Turn on `ssh-on` while you are testing changes to how it starts, so you can still get in. Turn it off afterwards: while SSH
 is on, a USB cable connects as a network, not as a drive.
 
-**On a Kobo** everything is in [kobo/](kobo), and the setup page offers it once a Kuiwi for Kobos is in `apps.txt`, as
-`kuiwi-kobo`. Until then, `KUIWI_KOBO=kuiwi-kobo.zip ./build-site.sh` makes a page with a build of your own. A Kobo needs none of
+**On a Kobo** everything is in [kobo/](kobo), and the setup page offers it with the `kuiwi-kobo` in `apps.txt`.
+`KUIWI_KOBO=kuiwi-kobo.zip ./build-site.sh` makes a page with a build of your own. A Kobo needs none of
 its own software to run, so Unkindle closes all of it, and there is no firewall. When someone goes back to it, its Wi-Fi drivers are
 hidden until the next restart, unless `stock_wifi = on`. Holding a page button while it starts, or a file called `UNKINDLE_OFF` on
 the drive, leaves it alone.
