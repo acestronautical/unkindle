@@ -6,8 +6,8 @@ import { readZip } from "./zip.js";
 import { demoKindle, demoKobo, demoRestart } from "./demo.js";
 
 const demo = new URLSearchParams(location.search).has("demo");
-// Kobos are not announced yet: Kuiwi has to be released for them first.
-const offerKobo = new URLSearchParams(location.search).has("kobo");
+// Kobos are not announced yet: Kuiwi has to be released for them first. A copy on one's own computer has them.
+const offerKobo = new URLSearchParams(location.search).has("kobo") || ["localhost", "127.0.0.1"].includes(location.hostname);
 let brand = "Kindle";
 const REPO = "https://github.com/acestronautical/unkindle";
 const JAILBREAK = "https://kindlemodding.org/jailbreaking/";
