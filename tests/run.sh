@@ -1,10 +1,11 @@
 #!/bin/sh
 # Runs the device scripts against stand-ins for the Kindle's commands. Needs no Kindle and no root.
 set -u
+# A delete below stops the script if the name it is given is empty, instead of reaching for the whole disk.
 
 here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+trap 'rm -rf "${tmp:?}"' EXIT
 export CALLS="$tmp/calls" FAIL_ON="" UNKINDLE_US="$tmp/us" UNKINDLE_RUN="$tmp/run"
 export UNKINDLE_PASSCODE="$tmp/passcode" UNKINDLE_SUPPLY="$tmp/supply" UNKINDLE_PROC="$tmp/proc" UNKINDLE_LOADER="$tmp/loader"
 : >"$UNKINDLE_LOADER"
@@ -72,7 +73,7 @@ check() {
 line() { grep -n -- "$1" "$CALLS" | head -n 1 | cut -d: -f1; }
 
 fresh() {
-    rm -rf "$UNKINDLE_US" "$UNKINDLE_RUN"
+    rm -rf "${UNKINDLE_US:?}" "${UNKINDLE_RUN:?}"
     mkdir -p "$UNKINDLE_US/verso"
     cp -R "$here/../device" "$UNKINDLE_US/unkindle"
     sed 's/^app = .*/app = verso/' "$here/../device/unkindle.conf" >"$UNKINDLE_US/unkindle/unkindle.conf"
@@ -111,11 +112,11 @@ PATH="$bin:/usr/bin:/bin"
 echo 0 >"$switches/all/disable_ipv6"
 sh "$here/../device/firewall.sh" on >/dev/null
 check 'IPv6 is turned off where it cannot be filtered' '[ "$(cat "$switches/all/disable_ipv6")" = 1 ]'
-rm -rf "$switches"
+rm -rf "${switches:?}"
 fresh
 launch
 check 'nothing is stopped when IPv6 can be neither filtered nor turned off' '[ $code -ne 0 ] && ! grep -q "^stop" "$CALLS"'
-rm -rf "$UNKINDLE_PROC"
+rm -rf "${UNKINDLE_PROC:?}"
 mv "$tmp/ip6tables" "$bin/ip6tables"
 PATH=$full_path
 
@@ -191,7 +192,7 @@ for state in 'powered' 'configured' '1 UNKNOWN' '1 high-speed' '1'; do
     case "$state" in powered | *UNKNOWN) wanted=0 ;; *) wanted=1 ;; esac
     check "with USB $state, it says connected $wanted times" '[ "$(grep -c "^show-picture" "$CALLS")" = "$wanted" ]'
 done
-rm -rf "$UNKINDLE_UDC"
+rm -rf "${UNKINDLE_UDC:?}"
 
 fresh '[ -e "$CALLS.drive" ] && exit 5; exit 0'
 export DRIVE=taken
@@ -288,7 +289,7 @@ unset PRESSES
 # As after a restart, which empties the folder in memory.
 auto() {
     : >"$CALLS"
-    rm -rf "$UNKINDLE_RUN"
+    rm -rf "${UNKINDLE_RUN:?}"
     mkdir -p "$UNKINDLE_RUN"
     sh "$UNKINDLE_US/unkindle/autostart.sh" run >/dev/null 2>&1
 }

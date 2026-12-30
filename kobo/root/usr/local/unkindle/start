@@ -1,0 +1,22 @@
+#!/bin/sh
+# udev runs this when the Kobo starts. Everything else is on the drive, where the setup page can change or remove it. Without
+# that, the Kobo starts as it always did.
+
+# udev waits for this, and closes what it leaves behind, so hand over at once.
+if [ "$1" != run ]; then
+    setsid /bin/sh "$0" run </dev/null >/dev/null 2>&1 &
+    exit 0
+fi
+# In memory, so once after each start.
+mkdir /tmp/unkindle 2>/dev/null || exit 0
+cd / || exit 1
+start=/mnt/onboard/.adds/unkindle/start.sh
+tries=0
+while [ ! -f $start ] && [ $tries -lt 50 ]; do
+    # Not there at all, rather than not yet.
+    grep -q ' /mnt/onboard ' /proc/mounts && exit 0
+    usleep 200000
+    tries=$((tries + 1))
+done
+# From memory, so that a computer can have the drive.
+cp $start /tmp/unkindle/start.sh && exec /bin/sh /tmp/unkindle/start.sh

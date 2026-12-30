@@ -1,0 +1,2 @@
+# Starts Unkindle when the Kobo starts, once its drive is there. KFMon began the same way.
+KERNEL=="loop0", RUN+="/usr/local/unkindle/start"
