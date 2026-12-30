@@ -26,9 +26,8 @@ next restart.
 | Kindle Oasis 3 (2019) | **Works** |
 | Kindle Voyage | **Works** |
 | Kobo Libra 2 | **Works** |
-| Kindle Oasis 2, Paperwhite 4 | Should work, not tried yet |
-| Kindle Paperwhite 2 and 3 | Should work, not tried yet |
-| Kindle Paperwhite 5 and later, Basic (2024), Scribe | May work, not tried yet |
+| Kindle Oasis 2, Paperwhite 3 and 4 | Should work, not tried yet |
+| Any other Kindle | May work, not tried yet |
 
 Other Kobos do not work yet.
 
@@ -42,8 +41,8 @@ show up as a USB drive, which many from 2024 on do not. The setup page checks it
 | | [Kuiwi](https://github.com/acestronautical/kuiwi) | [Verso](https://github.com/ShaderCompilation/Verso) | [KOReader](https://github.com/koreader/koreader) |
 |---|---|---|---|
 | Good for | Made for Unkindle, with a web browser | Simple reading | The most features |
-| Opens | EPUB, MOBI, AZW3, FB2, HTML | EPUB, PDF, FB2, comics | All of those, plus DjVu and more |
-| Works on | Oasis 2 and 3, Libra 2 | All Kindles above | All Kindles above |
+| Opens | EPUB, MOBI, AZW3, PDF, FB2, comics | EPUB, PDF, FB2, comics | All of those, plus DjVu and more |
+| Works on | All of those above | All Kindles above | All Kindles above |
 
 On a Kindle you can switch between them, or use something of your own. You can also
 [try Kuiwi in your browser](https://acestronautical.github.io/kuiwi/). None of them open books that are locked to Amazon or Kobo.

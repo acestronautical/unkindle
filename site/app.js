@@ -1,5 +1,5 @@
 import {
-  APPS, MIN_FIRMWARE, Drive, appFile, atLeast, canRunKuiwi, countBooks, inspect, install, modelName, sharesWifi, problems, uninstall, unreadable, writeCheck,
+  APPS, MIN_FIRMWARE, Drive, appFile, atLeast, countBooks, inspect, install, kuiwiOn, modelName, sharesWifi, problems, uninstall, unreadable, writeCheck,
 } from "./kindle.js";
 import * as kobo from "./kobo.js";
 import { readZip } from "./zip.js";
@@ -132,7 +132,7 @@ function start() {
         <p><strong>This browser cannot write to a drive.</strong> Please open this page in <strong>Chrome</strong> or
           <strong>Edge</strong> on a computer.</p>
         <p>Or do it by hand: unzip one of these, and copy what is inside to the top of the Kindle's drive.
-          <a href="files/by-hand-kuiwi.zip">With Kuiwi</a>, for the Oasis 2 and 3 and the Voyage only ·
+          <a href="files/by-hand-kuiwi.zip">With Kuiwi</a> ·
           <a href="files/by-hand-verso.zip">With Verso</a> · <a href="files/by-hand-koreader.zip">With KOReader</a> ·
           <a href="files/by-hand-koreader-older.zip">With KOReader, for firmware before 5.16.3</a></p>
       </div>`}
@@ -328,20 +328,20 @@ const radio = (name, value, title, note) => `
 async function choose() {
   const books = await countBooks(drive);
   const shares = sharesWifi(kindle.check);
-  const kuiwi = canRunKuiwi(kindle.check);
-  if (!kuiwi && choice.app === "kuiwi") choice.app = "verso";
-  if (!kindle.installed && !choice.picked && choice.app === "verso" && unreadable(books, "verso").unread > unreadable(books, "verso").total / 2) {
-    choice.app = "koreader";
-  }
+  const tried = {
+    works: "",
+    should: " It should work on this model, but nobody has tried yet.",
+    may: " <strong>It may not work on this model:</strong> nobody has tried yet, and it is quite different from those it was made on.",
+  }[kuiwiOn(kindle.check)];
   show(3, `
     <h1>Choose what replaces Amazon's software</h1>
     <fieldset class="choices"><legend hidden>App</legend>
-      ${kuiwi ? radio("app", "kuiwi", "Kuiwi", "Calm and quick, and made for Unkindle. Has a web browser. Reads EPUB, MOBI, AZW3, PDF and comics. New, and only for the Oasis 2 and 3 and the Voyage so far.") : ""}
-      ${radio("app", "verso", "Verso", `Clean and quick, and close to a Kindle in feel.${kuiwi ? "" : " A good first choice."} Reads EPUB, PDF and comics, not MOBI or AZW3.`)}
+      ${radio("app", "kuiwi", "Kuiwi", `Calm and quick, and made for Unkindle. Has a web browser. Reads EPUB, MOBI, AZW3, PDF and comics.${tried}`)}
+      ${radio("app", "verso", "Verso", `Clean and quick, and close to a Kindle in feel. Reads EPUB, PDF and comics, not MOBI or AZW3.`)}
       ${radio("app", "koreader", "KOReader", "Does nearly everything and has a setting for all of it. Reads almost any format.")}
       ${radio("app", "custom", "Something else", "Another program you have already put on the Kindle.")}
     </fieldset>
-    ${kuiwi ? `<p class="soft">Not sure? <a href="https://acestronautical.github.io/kuiwi/" target="_blank" rel="noopener">Try Kuiwi in your browser</a> first.</p>` : ""}
+    <p class="soft">Not sure? <a href="https://acestronautical.github.io/kuiwi/" target="_blank" rel="noopener">Try Kuiwi in your browser</a> first.</p>
     <div id="books" class="box" role="status" hidden></div>
     <div id="custom" class="box" hidden>
       <label class="field">Name<input type="text" id="name" value="${esc(choice.custom.name)}" placeholder="My reader"></label>
@@ -392,7 +392,7 @@ async function choose() {
     const { total, unread, formats } = unreadable(books, app);
     $("#books").hidden = !unread;
     if (!unread) return;
-    const others = Object.keys(APPS).filter((other) => other !== app && (kuiwi || other !== "kuiwi") && unreadable(books, other).unread < unread);
+    const others = Object.keys(APPS).filter((other) => other !== app && unreadable(books, other).unread < unread);
     $("#books").classList.toggle("warn", unread === total);
     $("#books").innerHTML = `<p><strong>${APPS[app].name} cannot open ${unread === total ? "any" : unread} of the ${total} books on this Kindle.</strong>
       They are ${formats.join(" and ")}.${others.length ? ` ${APPS[others[0]].name} can open ${unreadable(books, others[0]).unread ? "more of them" : "them"}.` : ""}

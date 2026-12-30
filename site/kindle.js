@@ -5,9 +5,15 @@ import { crc32 } from "./zip.js";
 export const MIN_FIRMWARE = "5.12.2.2";
 // Its libraries changed type here, so apps that use them need another build before it.
 const NEW_LIBRARIES = "5.16.3";
-// Whose screens Kuiwi can draw on so far.
-const KUIWI_MODELS = ["Kindle Oasis 2", "Kindle Oasis 3", "Kindle Voyage"];
-export const canRunKuiwi = (check) => KUIWI_MODELS.includes(modelName(check?.model));
+// Someone has read on these with it.
+const KUIWI_WORKS = ["Voyage", "Oasis 3"];
+// These are close to them.
+const KUIWI_SHOULD = ["Paperwhite 3", "Paperwhite 4", "Oasis 2"];
+/** How sure it is that Kuiwi works on this model: "works", "should" or "may". */
+export function kuiwiOn(check) {
+  const model = modelName(check?.model)?.replace("Kindle ", "");
+  return KUIWI_WORKS.includes(model) ? "works" : KUIWI_SHOULD.includes(model) ? "should" : "may";
+}
 export const APPS = {
   kuiwi: {
     name: "Kuiwi", folder: "kuiwi", close: "tap Connect when it asks", reads: ["epub", "mobi", "azw", "azw3", "prc", "fb2", "md", "pdf", "cbz", "cbr"],
