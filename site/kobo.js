@@ -60,7 +60,8 @@ export async function install(drive, choice, files, progress) {
     const bytes = await drive.read(job.path);
     if (!bytes || bytes.length !== job.size || crc32(bytes) !== job.crc) {
       await drive.remove(job.path);
-      throw new Error(`${job.path} did not copy correctly. Nothing was set to start. Please try again.`);
+      console.error(`${job.path} did not copy correctly`);
+      throw new Error("Something did not copy correctly. Please try again.");
     }
     progress("Checking", ++done / (all * 2));
   };
