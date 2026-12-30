@@ -378,7 +378,13 @@ while [ "$starts" -lt 8 ]; do
     ran=$(($(date +%s) - began))
     # A long run means earlier trouble is not part of a pattern.
     [ "$ran" -gt 600 ] && crashes=0 && starts=0
-    case " $APP_RESTART_CODES " in *" $rc "*) continue ;; esac
+    case " $APP_RESTART_CODES " in
+        *" $rc "*)
+            # Asked for, unless it comes at once: a new version, or someone choosing it from a menu.
+            [ "$ran" -ge 10 ] && starts=0 && crashes=0
+            continue
+            ;;
+    esac
     if [ "$rc" -eq 0 ]; then
         if cable_in && share_drive; then
             starts=0

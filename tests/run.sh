@@ -225,6 +225,11 @@ launch
 check 'an app that keeps restarting is given up on' \
     '[ "$(grep -c "^chpst" "$CALLS")" -eq 8 ] && grep -q "^start lab126_gui" "$CALLS"'
 
+# As when someone tries out new versions of it. Only those that end at once are trouble.
+fresh 'n=$(($(cat runs 2>/dev/null || echo 0) + 1)); echo $n >runs; [ $n -ne 8 ] || /bin/sleep 11; exit 87'
+launch
+check 'restarts that were asked for do not add up' '[ "$(grep -c "^chpst" "$CALLS")" -eq 16 ]'
+
 fresh
 FAIL_ON="iptables -I OUTPUT"
 launch
