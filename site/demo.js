@@ -16,6 +16,17 @@ export async function demoKindle() {
   return root;
 }
 
+/** ?demo&kobo is a Libra 2. */
+export async function demoKobo() {
+  const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("KOBOeReader", { create: true });
+  const drive = new Drive(root);
+  if (!(await drive.exists(".kobo"))) {
+    await drive.write(".kobo/version", "N000000000000,4.1.15,4.38.23852,4.1.15,4.1.15,00000000-0000-0000-0000-000000000388");
+    await drive.write("My book.epub", "not really a book");
+  }
+  return root;
+}
+
 /** What a jailbroken Kindle does with the test file. */
 export async function demoRestart() {
   const drive = new Drive(await demoKindle());

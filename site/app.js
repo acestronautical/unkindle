@@ -1,10 +1,14 @@
 import {
   APPS, MIN_FIRMWARE, Drive, appFile, atLeast, canRunKuiwi, countBooks, inspect, install, modelName, offlineOnly, problems, uninstall, unreadable, writeCheck,
 } from "./kindle.js";
+import * as kobo from "./kobo.js";
 import { readZip } from "./zip.js";
-import { demoKindle, demoRestart } from "./demo.js";
+import { demoKindle, demoKobo, demoRestart } from "./demo.js";
 
 const demo = new URLSearchParams(location.search).has("demo");
+// Kobos are not announced yet: Kuiwi has to be released for them first.
+const offerKobo = new URLSearchParams(location.search).has("kobo");
+let brand = "Kindle";
 const REPO = "https://github.com/acestronautical/unkindle";
 const JAILBREAK = "https://kindlemodding.org/jailbreaking/";
 const STEPS = ["Start", "Connect", "Check", "Choose", "Install", "First start"];
@@ -49,9 +53,9 @@ function show(step, html, buttons = []) {
 function fail(e) {
   const gone = ["NotFoundError", "InvalidStateError", "NotReadableError"].includes(e.name);
   $(".error").textContent = gone
-    ? "The Kindle's drive is not there. Plug it in, wait for the drive to appear, and try again."
-    : e.name === "NotAllowedError" ? "The browser was not given permission to change the Kindle's drive. Please try again and allow it."
-    : e.name === "QuotaExceededError" ? "There is not enough free space on the Kindle. Remove a few books and try again."
+    ? `The ${brand}'s drive is not there. Plug it in, wait for the drive to appear, and try again.`
+    : e.name === "NotAllowedError" ? `The browser was not given permission to change the ${brand}'s drive. Please try again and allow it.`
+    : e.name === "QuotaExceededError" ? `There is not enough free space on the ${brand}. Remove a few books and try again.`
     : e.message;
   $(".error").hidden = false;
 }
@@ -457,4 +461,151 @@ ${lines}
   window.open(`${REPO}/discussions/new?${query}`, "_blank", "noopener");
 }
 
-start();
+// ---- Kobo ----
+
+function chooseBrand() {
+  brand = "Kindle";
+  show(0, `
+    <h1>Which e-reader do you have?</h1>
+    <p>Unkindle makes it just an e-reader: it starts straight into an open-source reading app, and what came with it stays closed
+      and offline.</p>`,
+  [["Kindle", start, "main"], ["Kobo", koboStart, "main"]]);
+}
+
+function koboStart() {
+  brand = "Kobo";
+  const supported = demo || "showDirectoryPicker" in window;
+  show(0, `
+    <h1>Make your Kobo just an e-reader</h1>
+    <p>Your Kobo starts straight into <a href="https://acestronautical.github.io/kuiwi/" target="_blank" rel="noopener">Kuiwi</a>, an
+      open-source reading app. None of Kobo's own software runs, so nothing is left that could send anything.</p>
+    <p class="box"><strong>To go back to Kobo's own software at any time, press the power button seven times quickly.</strong>
+      Kuiwi returns at the next restart. To remove Unkindle completely, come back to this page.</p>
+    ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kobo inside your browser. Nothing real is changed.</div>` : ""}
+    <div class="box warn">
+      <p><strong>This is experimental, and it is your risk.</strong> Changing how a Kobo starts could stop it working. Unkindle adds two
+        small files to its system and changes none of Kobo's, which keeps that unlikely, but it is new.</p>
+    </div>
+    <h2>You need</h2>
+    <ul>
+      <li>A <strong>Kobo Libra 2</strong>, the only one so far. It needs no jailbreak.</li>
+      <li>It charged to at least <strong>half</strong>.</li>
+      <li>A USB cable that carries data, not only power.</li>
+      <li>A <strong>copy of your books</strong> on a computer.</li>
+    </ul>
+    ${supported ? "" : `<div class="box"><p><strong>This browser cannot write to a drive.</strong> Please open this page in
+      <strong>Chrome</strong> or <strong>Edge</strong> on a computer.</p></div>`}
+    <label class="check"><input type="checkbox" id="agree"><span>I understand the risk and want to go on</span></label>`,
+  supported ? [["Set up or change a Kobo", koboConnect, "main"], ["Back", chooseBrand]] : [["Back", chooseBrand]]);
+  if (!supported) return;
+  const button = $(".buttons button");
+  button.disabled = true;
+  $("#agree").onchange = (e) => (button.disabled = !e.target.checked);
+}
+
+function koboConnect() {
+  show(1, `
+    <h1>Connect your Kobo</h1>
+    <ol>
+      <li>Wake the Kobo and plug it into this computer.</li>
+      <li>Tap <strong>Connect</strong> on it. If Kuiwi is open, tap Connect there.</li>
+      <li>Wait until it appears as a drive called <strong>KOBOeReader</strong>.</li>
+      <li>Click the button, choose that drive, and allow this page to change it.</li>
+    </ol>`,
+  [["Choose the Kobo", koboPick, "main"], ["Back", koboStart]]);
+}
+
+async function koboPick() {
+  const root = demo ? await demoKobo() : await window.showDirectoryPicker({ id: "kobo", mode: "readwrite" });
+  const picked = new Drive(root);
+  const found = await kobo.inspect(picked);
+  if (!found) {
+    throw new Error(`"${root.name}" does not look like a Kobo. Choose the drive itself, usually called "KOBOeReader", not a folder inside it.`);
+  }
+  drive = picked;
+  if (!found.model) {
+    return show(2, `
+      <h1>Not this Kobo yet</h1>
+      <p>So far this only works on the Libra 2, and yours is another model (${esc(found.id || "unknown")}). Nothing was changed.</p>`,
+    [["Choose another", koboConnect, "main"]]);
+  }
+  if (found.waiting) {
+    return show(2, `
+      <h1>Another update is waiting</h1>
+      <p>There is already a file called <code>KoboRoot.tgz</code> in the folder <code>.kobo</code>, which the Kobo takes in when it next
+        starts. This page will not replace it.</p>
+      <p>Eject the Kobo and let it finish, then come back.</p>`,
+    [["Try again", koboConnect, "main"]]);
+  }
+  koboReady(found);
+}
+
+function koboReady(found) {
+  const wifi = found.settings.stock_wifi === "on";
+  show(3, `
+    <h1>${found.installed ? "Unkindle is on this Kobo" : "Your Kobo is ready"}</h1>
+    <ul class="results"><li><span>✓</span><span>${esc(found.model)}, software ${esc(found.firmware || "unknown")}</span></li></ul>
+    <label class="check"><input type="checkbox" id="wifi"${wifi ? " checked" : ""}><span>Let Kobo's own software use Wi-Fi</span>
+      <small>Only matters when you go back to it, such as to buy or borrow books. Otherwise it stays offline there too.</small></label>
+    ${found.installed ? `
+      <h2>Uninstall</h2>
+      <p>This removes Unkindle, and Kobo's software is back at the next restart. Your books stay.</p>
+      <label class="check"><input type="checkbox" id="apps"><span>Also delete Kuiwi</span>
+        <small>This includes its highlights, notes and reading positions.</small></label>` : ""}`,
+  [[found.installed ? "Update" : "Install", () => koboCopy({ stock_wifi: $("#wifi").checked ? "on" : "off" }), "main"],
+    ...(found.installed ? [["Uninstall Unkindle", async () => {
+      await kobo.uninstall(drive, { apps: $("#apps").checked });
+      show(5, `
+        <h1>Unkindle is uninstalled</h1>
+        <p>Eject the drive, unplug the cable, and restart the Kobo to finish.</p>`, [["Start again", chooseBrand]]);
+    }]] : [["Back", koboConnect]])]);
+}
+
+async function koboCopy(settings) {
+  show(4, `
+    <h1>Copying to your Kobo</h1>
+    <p id="what">Downloading…</p>
+    <progress id="bar" max="1"></progress>
+    <p class="soft">Keep the cable in and this page open.</p>`);
+  const stay = (e) => e.preventDefault();
+  addEventListener("beforeunload", stay);
+  try {
+    const files = { unkindle: await download("unkindle-kobo"), app: await download("kuiwi-kobo") };
+    await kobo.install(drive, settings, files, (what, part) => {
+      $("#what").textContent = `${what}… ${Math.round(part * 100)}%`;
+      $("#bar").value = part;
+    });
+    koboDone();
+  } catch (e) {
+    console.error(e);
+    show(4, `<h1>It did not finish</h1><p>Unkindle will not start on its own, so your Kobo works as before.</p>`,
+      [["Try again", koboConnect, "main"]]);
+    fail(e);
+  } finally {
+    removeEventListener("beforeunload", stay);
+  }
+}
+
+function koboDone() {
+  show(5, `
+    <h1>Now start it for the first time</h1>
+    <ol>
+      <li><strong>Eject</strong> the drive on your computer, then <strong>unplug the cable</strong>.</li>
+      <li>The Kobo says it is updating, and restarts. If it does not within a minute, restart it yourself.</li>
+      <li>Leave it alone until <strong>Kuiwi</strong> appears.</li>
+    </ol>
+    <div class="box key">
+      <h2>Remember this: seven presses</h2>
+      <p>To go back to Kobo's own software, press the power button <strong>seven times, quickly</strong>. It works at any time, even if
+        Kuiwi is frozen. The Kobo restarts for it, and Kuiwi returns at the restart after that.</p>
+    </div>
+    <ul>
+      <li><strong>To add books with Calibre or by cable,</strong> plug the Kobo in and tap Connect.</li>
+      <li><strong>To skip Kuiwi while the Kobo starts,</strong> hold a page button.</li>
+      <li><strong>To remove Unkindle,</strong> come back to this page.</li>
+    </ul>`,
+  [["Finish", chooseBrand, "main"]]);
+}
+
+if (offerKobo) chooseBrand();
+else start();
