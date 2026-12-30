@@ -6,11 +6,11 @@ export const MIN_FIRMWARE = "5.12.2.2";
 // Its libraries changed type here, so apps that use them need another build before it.
 const NEW_LIBRARIES = "5.16.3";
 // Whose screens Kuiwi can draw on so far.
-const KUIWI_MODELS = ["Kindle Oasis 2", "Kindle Oasis 3"];
+const KUIWI_MODELS = ["Kindle Oasis 2", "Kindle Oasis 3", "Kindle Voyage"];
 export const canRunKuiwi = (check) => KUIWI_MODELS.includes(modelName(check?.model));
 export const APPS = {
   kuiwi: {
-    name: "Kuiwi", folder: "kuiwi", close: "tap Connect when it asks", reads: ["epub", "mobi", "azw", "azw3", "prc", "fb2", "md"],
+    name: "Kuiwi", folder: "kuiwi", close: "tap Connect when it asks", reads: ["epub", "mobi", "azw", "azw3", "prc", "fb2", "md", "pdf", "cbz", "cbr"],
   },
   verso: { name: "Verso", folder: "verso", close: "tap the arrow icon at the top right of its home screen", reads: ["epub", "fb2", "pdf", "cbz", "cbt", "md"] },
   koreader: {
@@ -169,8 +169,8 @@ export function problems(check) {
   return found;
 }
 
-/** Whether its firewall can only let everything online or nothing. */
-export const offlineOnly = (check) => check?.firewall === "no";
+/** Whether its firewall cannot tell programs apart, so that Wi-Fi opens only once Amazon's software is closed. */
+export const sharesWifi = (check) => check?.firewall === "no";
 
 /** The download with `app` for this firmware. */
 export function appFile(app, firmware) {

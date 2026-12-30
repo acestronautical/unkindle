@@ -17,19 +17,20 @@ next restart.
 
 > [!WARNING]
 > **This is experimental, and at your own risk.** Changing how an e-reader starts could stop it working. It has only been tested
-> on the two models below.
+> on the three models below.
 
 ## Does it work on mine?
 
-| | Status | Can go online? |
-|---|---|---|
-| Kindle Oasis 3 (2019) | **Works** | Yes |
-| Kobo Libra 2 | **Works** | Yes |
-| Kindle Oasis 2, Paperwhite 4 | Should work, not tried yet | Yes |
-| Kindle Paperwhite 2 and 3, Voyage | Should work, not tried yet | No |
-| Kindle Paperwhite 5 and later, Basic (2024), Scribe | May work, not tried yet | No |
+| | Status |
+|---|---|
+| Kindle Oasis 3 (2019) | **Works** |
+| Kindle Voyage | **Works** |
+| Kobo Libra 2 | **Works** |
+| Kindle Oasis 2, Paperwhite 4 | Should work, not tried yet |
+| Kindle Paperwhite 2 and 3 | Should work, not tried yet |
+| Kindle Paperwhite 5 and later, Basic (2024), Scribe | May work, not tried yet |
 
-Those that cannot go online get their books by cable. Other Kobos do not work yet.
+Other Kobos do not work yet.
 
 **Please [say how it went](../../discussions/new?category=device-reports)**, whether it worked or not.
 

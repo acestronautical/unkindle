@@ -1,5 +1,5 @@
 import {
-  APPS, MIN_FIRMWARE, Drive, appFile, atLeast, canRunKuiwi, countBooks, inspect, install, modelName, offlineOnly, problems, uninstall, unreadable, writeCheck,
+  APPS, MIN_FIRMWARE, Drive, appFile, atLeast, canRunKuiwi, countBooks, inspect, install, modelName, sharesWifi, problems, uninstall, unreadable, writeCheck,
 } from "./kindle.js";
 import * as kobo from "./kobo.js";
 import { readZip } from "./zip.js";
@@ -132,7 +132,7 @@ function start() {
         <p><strong>This browser cannot write to a drive.</strong> Please open this page in <strong>Chrome</strong> or
           <strong>Edge</strong> on a computer.</p>
         <p>Or do it by hand: unzip one of these, and copy what is inside to the top of the Kindle's drive.
-          <a href="files/by-hand-kuiwi.zip">With Kuiwi</a>, for the Oasis 2 and 3 only ·
+          <a href="files/by-hand-kuiwi.zip">With Kuiwi</a>, for the Oasis 2 and 3 and the Voyage only ·
           <a href="files/by-hand-verso.zip">With Verso</a> · <a href="files/by-hand-koreader.zip">With KOReader</a> ·
           <a href="files/by-hand-koreader-older.zip">With KOReader, for firmware before 5.16.3</a></p>
       </div>`}
@@ -284,7 +284,6 @@ function results() {
       <li><span>✓</span><span>${esc(model || "Unknown model")}, firmware ${esc(check.firmware)}</span></li>
       <li><span>✓</span><span>The jailbreak works</span></li>
       <li><span>✓</span><span>Amazon's software can be stopped and blocked</span></li>
-      ${offlineOnly(check) ? `<li><span>–</span><span>On this model, everything stays offline. Add books by cable</span></li>` : ""}
     </ul>
     ${tested ? "" : `<div class="box warn"><p><strong>You would be one of the first to try this model.</strong> The checks passed,
       but nobody has told us it works yet.</p></div>`}
@@ -328,8 +327,7 @@ const radio = (name, value, title, note) => `
 
 async function choose() {
   const books = await countBooks(drive);
-  const offline = offlineOnly(kindle.check);
-  if (offline) choice.network = "off";
+  const shares = sharesWifi(kindle.check);
   const kuiwi = canRunKuiwi(kindle.check);
   if (!kuiwi && choice.app === "kuiwi") choice.app = "verso";
   if (!kindle.installed && !choice.picked && choice.app === "verso" && unreadable(books, "verso").unread > unreadable(books, "verso").total / 2) {
@@ -338,7 +336,7 @@ async function choose() {
   show(3, `
     <h1>Choose what replaces Amazon's software</h1>
     <fieldset class="choices"><legend hidden>App</legend>
-      ${kuiwi ? radio("app", "kuiwi", "Kuiwi", "Calm and quick, and made for Unkindle. Has a web browser. Reads EPUB, MOBI and AZW3, not PDF or comics. New, and only for the Oasis 2 and 3 so far.") : ""}
+      ${kuiwi ? radio("app", "kuiwi", "Kuiwi", "Calm and quick, and made for Unkindle. Has a web browser. Reads EPUB, MOBI, AZW3, PDF and comics. New, and only for the Oasis 2 and 3 and the Voyage so far.") : ""}
       ${radio("app", "verso", "Verso", `Clean and quick, and close to a Kindle in feel.${kuiwi ? "" : " A good first choice."} Reads EPUB, PDF and comics, not MOBI or AZW3.`)}
       ${radio("app", "koreader", "KOReader", "Does nearly everything and has a setting for all of it. Reads almost any format.")}
       ${radio("app", "custom", "Something else", "Another program you have already put on the Kindle.")}
@@ -359,15 +357,15 @@ async function choose() {
         ${radio("strip", "light", "Only the interface", "The home screen, store and ads.")}
       </fieldset>
       <fieldset class="choices"><legend>Internet</legend>
-        ${offline ? "" : radio("network", "app", "Only for your new software", "For its own downloads and syncing. Amazon's is blocked.")}
-        ${radio("network", "off", "Off for everything", offline ? "This Kindle can only have it on or off for everything." : "Wi-Fi stays off.")}
+        ${radio("network", "app", "Only for your new software", shares ? "It opens once Amazon's software is closed. Not with “Only the interface” above." : "For its own downloads and syncing. Amazon's is blocked.")}
+        ${radio("network", "off", "Off for everything", "Wi-Fi stays off.")}
       </fieldset>
       <label class="check"><input type="checkbox" id="bluetooth"${choice.bluetooth ? " checked" : ""}><span>Keep Bluetooth</span>
         <small>For page-turn remotes. Pair them in Amazon's interface first.</small></label>
       <label class="check"><input type="checkbox" id="every"${choice.every ? " checked" : ""}><span>Start every time the Kindle starts</span>
         <small>Untick to try it once, at the next restart only.</small></label>
     </details>
-    ${offline ? "" : `<p class="soft" id="joining">To join a new Wi-Fi network later, switch back to Amazon's interface for a moment. Those you have already joined keep working.</p>`}`,
+    <p class="soft" id="joining">To join a new Wi-Fi network later, switch back to Amazon's interface for a moment. Those you have already joined keep working.</p>`,
   [["Install", async () => {
     for (const name of ["app", "strip", "network"]) choice[name] = $(`[name=${name}]:checked`).value;
     choice.picked = true;
