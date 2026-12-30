@@ -36,29 +36,16 @@ Other Kobos do not work yet.
 **A Kindle** has to be [jailbroken](https://kindlemodding.org/jailbreaking/) first, with firmware 5.12.2.2 or later, no passcode, and
 show up as a USB drive, which many from 2024 on do not. The setup page checks it for you. **A Kobo** needs no jailbreak.
 
-## What you can put on it
+## What you get
 
-| | [Kuiwi](https://github.com/acestronautical/kuiwi) | [Verso](https://github.com/ShaderCompilation/Verso) | [KOReader](https://github.com/koreader/koreader) |
-|---|---|---|---|
-| Good for | Made for Unkindle, with a web browser | Simple reading | The most features |
-| Opens | EPUB, MOBI, AZW3, PDF, FB2, comics | EPUB, PDF, FB2, comics | All of those, plus DjVu and more |
-| Works on | All of those above | All Kindles above | All Kindles above |
-
-On a Kindle you can switch between them, or use something of your own. You can also
-[try Kuiwi in your browser](https://acestronautical.github.io/kuiwi/). None of them open books that are locked to Amazon or Kobo.
+[Kuiwi](https://github.com/acestronautical/kuiwi), which is calm and quick, has a web browser, and opens EPUB, MOBI, AZW3, PDF, FB2 and comics.
+[Try it in your browser](https://acestronautical.github.io/kuiwi/). It does not open books that are locked to Amazon or Kobo.
 
 ## Adding books
 
-Plug it into a computer, by itself or with Calibre:
-
-- **Kuiwi:** tap **Connect** when it asks.
-- **Verso:** tap **Exit to connect to computer** when it asks.
-- **KOReader:** tap near the top for the menu, open its last tab, then choose Exit.
+Plug it into a computer, by itself or with Calibre, and tap **Connect** when it asks.
 
 Eject it to go back to reading. Kuiwi can also get books over Wi-Fi, in Settings, Extras.
-
-**For Verso, set Calibre to send EPUB.** With the Kindle connected, click the arrow beside **Device**, choose **Configure this
-device**, tick **EPUB** and move it to the top.
 
 ## If something goes wrong
 
@@ -72,7 +59,6 @@ If the new software keeps closing as soon as it starts, the original software co
 
 - **Unplug it before you restart it.** Unkindle cannot start while a computer has its drive.
 - **On a Kindle, Amazon's software can use Wi-Fi until the new one appears.** Turn on airplane mode before a restart to prevent that.
-- **To join a new Wi-Fi network** with Verso or KOReader, go back to Amazon's interface for a moment. Kuiwi does it itself.
 
 ## Uninstalling
 
@@ -104,6 +90,15 @@ The setup page covers most of these. They are in `unkindle/unkindle.conf` on the
 | `network` | `app` lets only your new software online, `off` blocks everything and turns Wi-Fi off |
 
 `unkindle/unkindle.log` and `unkindle/autostart.log` say what happened.
+
+To use [KOReader](https://github.com/koreader/koreader) or [Verso](https://github.com/ShaderCompilation/Verso) instead, choose it under
+**More settings** on the setup page. To get to the drive from those:
+
+- **Verso:** tap **Exit to connect to computer** when it asks.
+- **KOReader:** tap near the top for the menu, open its last tab, then choose Exit.
+
+To join a new Wi-Fi network with them, go back to Amazon's interface for a moment. **For Verso, set Calibre to send EPUB.** With the Kindle connected, click the arrow beside **Device**, choose **Configure this
+device**, tick **EPUB** and move it to the top.
 
 </details>
 

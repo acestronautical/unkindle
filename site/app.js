@@ -132,11 +132,9 @@ function start() {
         <p><strong>This browser cannot write to a drive.</strong> Please open this page in <strong>Chrome</strong> or
           <strong>Edge</strong> on a computer.</p>
         <p>Or do it by hand: unzip one of these, and copy what is inside to the top of the Kindle's drive.
-          <a href="files/by-hand-kuiwi.zip">With Kuiwi</a> ·
-          <a href="files/by-hand-verso.zip">With Verso</a> · <a href="files/by-hand-koreader.zip">With KOReader</a> ·
-          <a href="files/by-hand-koreader-older.zip">With KOReader, for firmware before 5.16.3</a></p>
+          <a href="files/by-hand-kuiwi.zip">With Kuiwi</a></p>
       </div>`}
-    <label class="check"><input type="checkbox" id="agree"><span>This is only tested on an Oasis 3, and I know it could stop my Kindle from working</span></label>`,
+    <label class="check"><input type="checkbox" id="agree"><span>This is only tested on an Oasis 3 and a Voyage, and I know it could stop my Kindle from working</span></label>`,
   supported ? [["Set up a Kindle", () => connect(), "main"], ["Uninstall Unkindle", () => connect(true)]] : []);
   onBrand();
   const button = $(".buttons button");
@@ -163,7 +161,7 @@ function connect(back = false) {
     <h1>${back ? "Uninstall Unkindle" : "Connect your Kindle"}</h1>
     ${back ? `<p>First, connect the Kindle. Nothing is removed until you confirm on the next screen, where you can also change settings instead.</p>` : ""}
     <ol>
-      ${back ? `<li><strong>Leave Kuiwi, Verso or KOReader open</strong> for now.</li>` : ""}
+      ${back ? `<li><strong>Leave Kuiwi open</strong> for now.</li>` : ""}
       <li>Wake the Kindle and plug it into this computer.</li>
       ${back ? `<li><strong>Let the computer have the drive.</strong> In Kuiwi, ${APPS.kuiwi.close}. In Verso, tap <strong>Exit to connect to computer</strong> when it asks, or ${APPS.verso.close}. In KOReader,
         ${APPS.koreader.close}.</li>` : ""}
@@ -330,27 +328,31 @@ async function choose() {
   const shares = sharesWifi(kindle.check);
   const tried = {
     works: "",
-    should: " It should work on this model, but nobody has tried yet.",
-    may: " <strong>It may not work on this model:</strong> nobody has tried yet, and it is quite different from those it was made on.",
+    should: "It should work on this model, but nobody has tried yet.",
+    may: "<strong>It may not work on this model:</strong> nobody has tried yet, and it is quite different from those it was made on.",
   }[kuiwiOn(kindle.check)];
   show(3, `
-    <h1>Choose what replaces Amazon's software</h1>
-    <fieldset class="choices"><legend hidden>App</legend>
-      ${radio("app", "kuiwi", "Kuiwi", `Calm and quick, and made for Unkindle. Has a web browser. Reads EPUB, MOBI, AZW3, PDF and comics.${tried}`)}
-      ${radio("app", "verso", "Verso", `Clean and quick, and close to a Kindle in feel. Reads EPUB, PDF and comics, not MOBI or AZW3.`)}
-      ${radio("app", "koreader", "KOReader", "Does nearly everything and has a setting for all of it. Reads almost any format.")}
-      ${radio("app", "custom", "Something else", "Another program you have already put on the Kindle.")}
-    </fieldset>
-    <p class="soft">Not sure? <a href="https://acestronautical.github.io/kuiwi/" target="_blank" rel="noopener">Try Kuiwi in your browser</a> first.</p>
-    <div id="books" class="box" role="status" hidden></div>
-    <div id="custom" class="box" hidden>
-      <label class="field">Name<input type="text" id="name" value="${esc(choice.custom.name)}" placeholder="My reader"></label>
-      <label class="field">Its folder on the Kindle's drive<input type="text" id="folder" value="${esc(choice.custom.folder)}" placeholder="myapp"></label>
-      <label class="field">The program to run, inside that folder<input type="text" id="command" value="${esc(choice.custom.command)}" placeholder="myapp"></label>
-      <p class="soft">It has to draw the whole screen and read touches itself, without Amazon's interface.</p>
+    <h1 id="title"></h1>
+    <div id="about">
+      <p>Kuiwi takes the place of Amazon's software. It is calm and quick, has a web browser, and reads EPUB, MOBI, AZW3, PDF and comics.
+        You can <a href="https://acestronautical.github.io/kuiwi/" target="_blank" rel="noopener">try it in your browser</a> first.</p>
+      ${tried ? `<p>${tried}</p>` : ""}
     </div>
-    <details>
+    <div id="books" class="box" role="status" hidden></div>
+    <details${choice.app === "kuiwi" ? "" : " open"}>
       <summary>More settings</summary>
+      <fieldset class="choices"><legend>Software</legend>
+        ${radio("app", "kuiwi", "Kuiwi", "Recommended.")}
+        ${radio("app", "koreader", "KOReader", "Has a setting for everything, and reads almost any format.")}
+        ${radio("app", "verso", "Verso", "Simple. Reads EPUB, PDF and comics, not MOBI or AZW3.")}
+        ${radio("app", "custom", "Something else", "Another program you have already put on the Kindle.")}
+      </fieldset>
+      <div id="custom" class="box" hidden>
+        <label class="field">Name<input type="text" id="name" value="${esc(choice.custom.name)}" placeholder="My reader"></label>
+        <label class="field">Its folder on the Kindle's drive<input type="text" id="folder" value="${esc(choice.custom.folder)}" placeholder="myapp"></label>
+        <label class="field">The program to run, inside that folder<input type="text" id="command" value="${esc(choice.custom.command)}" placeholder="myapp"></label>
+        <p class="soft">It has to draw the whole screen and read touches itself, without Amazon's interface.</p>
+      </div>
       <fieldset class="choices"><legend>How much to stop</legend>
         ${radio("strip", "full", "Everything that is not needed", "Recommended.")}
         ${radio("strip", "standard", "Amazon's interface and background jobs", "Try this if something does not work with the first.")}
@@ -368,7 +370,6 @@ async function choose() {
     <p class="soft" id="joining">To join a new Wi-Fi network later, switch back to Amazon's interface for a moment. Those you have already joined keep working.</p>`,
   [["Install", async () => {
     for (const name of ["app", "strip", "network"]) choice[name] = $(`[name=${name}]:checked`).value;
-    choice.picked = true;
     choice.bluetooth = $("#bluetooth").checked;
     choice.every = $("#every").checked;
     if (choice.app === "custom") {
@@ -387,15 +388,16 @@ async function choose() {
   const update = () => {
     const app = $("[name=app]:checked").value;
     $("#custom").hidden = app !== "custom";
+    $("#about").hidden = app !== "kuiwi";
+    $("#title").textContent = `Install ${APPS[app]?.name ?? "something else"}`;
     // Kuiwi joins networks itself.
     if ($("#joining")) $("#joining").hidden = app === "kuiwi";
     const { total, unread, formats } = unreadable(books, app);
     $("#books").hidden = !unread;
     if (!unread) return;
-    const others = Object.keys(APPS).filter((other) => other !== app && unreadable(books, other).unread < unread);
     $("#books").classList.toggle("warn", unread === total);
     $("#books").innerHTML = `<p><strong>${APPS[app].name} cannot open ${unread === total ? "any" : unread} of the ${total} books on this Kindle.</strong>
-      They are ${formats.join(" and ")}.${others.length ? ` ${APPS[others[0]].name} can open ${unreadable(books, others[0]).unread ? "more of them" : "them"}.` : ""}
+      They are ${formats.join(" and ")}.
       You can also convert them to EPUB with Calibre. Books bought from Amazon are usually locked to its own software.</p>`;
   };
   document.querySelectorAll("[name=app]").forEach((r) => (r.onchange = update));
