@@ -12,7 +12,8 @@
 #include <time.h>
 #include <unistd.h>
 
-enum { PRESSES = 7, SECONDS = 10, DEVICES = 32 };
+/* A Paperwhite 4 has two devices for its one button. No finger is quicker than this many milliseconds. */
+enum { PRESSES = 7, SECONDS = 10, DEVICES = 32, SAME_PRESS = 60 };
 
 int main(int argc, char **argv) {
     int presses = argc > 1 ? atoi(argv[1]) : PRESSES;
@@ -35,6 +36,7 @@ int main(int argc, char **argv) {
     if (n == 0) return 1;
 
     time_t times[PRESSES] = {0};
+    long long last = -SAME_PRESS;
     int next = 0;
     for (;;) {
         if (poll(fds, n, -1) < 0) continue;
@@ -45,6 +47,9 @@ int main(int argc, char **argv) {
                 if (event.type != EV_KEY || event.code != KEY_POWER || event.value != 1) continue;
                 struct timespec now;
                 clock_gettime(CLOCK_MONOTONIC, &now);
+                long long at = now.tv_sec * 1000LL + now.tv_nsec / 1000000;
+                if (at - last < SAME_PRESS) continue;
+                last = at;
                 times[next] = now.tv_sec + 1;
                 next = (next + 1) % presses;
                 /* The next slot now holds the first of the last `presses`. */

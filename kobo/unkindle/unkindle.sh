@@ -27,6 +27,9 @@ stock() {
     : >"$ROOT/stock-once"
     cp "$LOG" "$HOME_DIR/unkindle.log" 2>/dev/null
     sync
+    # A picture the app has left, for as long as the restart takes. The app would draw over it.
+    [ -z "${app:-}" ] || kill -STOP "$app" 2>/dev/null
+    "$RUN/show-picture" "$RUN/leaving" 2>/dev/null
     reboot
     exit 1
 }

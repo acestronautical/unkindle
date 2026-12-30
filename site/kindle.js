@@ -16,7 +16,7 @@ export function kuiwiOn(check) {
 }
 export const APPS = {
   kuiwi: {
-    name: "Kuiwi", folder: "kuiwi", close: "tap Connect when it asks", reads: ["epub", "mobi", "azw", "azw3", "prc", "fb2", "md", "pdf", "cbz", "cbr"],
+    name: "Kuiwi", folder: "kuiwi", close: "tap Connect when it asks", reads: ["epub", "mobi", "azw", "azw3", "prc", "fb2", "md", "pdf", "cbz", "cbr", "cbt"],
   },
   verso: { name: "Verso", folder: "verso", close: "tap the arrow icon at the top right of its home screen", reads: ["epub", "fb2", "pdf", "cbz", "cbt", "md"] },
   koreader: {
