@@ -551,9 +551,11 @@ async function koboPick() {
 
 async function koboReady(found) {
   const blocked = found.settings.stock_wifi !== "on";
+  const news = found.installed ? await versions("kuiwi-kobo", found.version) : "<p>This takes a minute or two.</p>";
+  const button = !found.installed ? "Install" : news.includes("newest") ? "Install again" : "Update";
   show(3, `
     <h1>${found.installed ? "Unkindle is on this Kobo" : "Your Kobo is ready"}</h1>
-    ${found.installed ? await versions("kuiwi-kobo", found.version) : "<p>This takes a minute or two.</p>"}
+    ${news}
     <details>
       <summary>More settings</summary>
       <label class="check"><input type="checkbox" id="wifi"${blocked ? " checked" : ""}><span>Keep Kobo's own software offline</span>
@@ -561,7 +563,7 @@ async function koboReady(found) {
       ${found.installed ? `<label class="check"><input type="checkbox" id="apps"><span>When undoing, delete Kuiwi too</span>
         <small>With its highlights, notes and reading positions.</small></label>` : ""}
     </details>`,
-  [[found.installed ? "Update" : "Install", () => koboCopy({ stock_wifi: $("#wifi").checked ? "off" : "on" }), "main"],
+  [[button, () => koboCopy({ stock_wifi: $("#wifi").checked ? "off" : "on" }), "main"],
     ...(found.installed ? [["Undo it", async () => {
       await kobo.uninstall(drive, { apps: $("#apps").checked });
       show(5, `
