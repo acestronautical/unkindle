@@ -8,7 +8,7 @@
 # crashes in a row, bring the stock interface back.
 # Amazon's software stays blocked from the network until the next restart.
 
-# UNKINDLE_US, UNKINDLE_RUN, UNKINDLE_BIN, UNKINDLE_PASSCODE, UNKINDLE_SUPPLY, UNKINDLE_WARIO and UNKINDLE_LOADER are for tests.
+# UNKINDLE_US, UNKINDLE_RUN, UNKINDLE_BIN, UNKINDLE_SERVICES, UNKINDLE_PASSCODE, UNKINDLE_SUPPLY, UNKINDLE_WARIO and UNKINDLE_LOADER are for tests.
 US="${UNKINDLE_US:-/mnt/us}"
 RUN="${UNKINDLE_RUN:-/var/tmp/unkindle}"
 HOME_DIR="$US/unkindle"
@@ -24,9 +24,9 @@ export NET_GID
 
 # Not needed to read. Left alone on purpose: powerd, lipcd, dbus, wifid, cmd, volumd, deviced and btfd
 # (used by apps) and dynconfig (used by most of those).
-SERVICES="webreader kfxreader kfxview todo tmd rcm archive scanner fastmetrics minerva_service minervad
+SERVICES="${UNKINDLE_SERVICES:-webreader kfxreader kfxview todo tmd rcm archive scanner fastmetrics minerva_service minervad
 playermgr playermgr_limit phd progressivedownloads whisperstore acedropboxd battstressd ttsorchestrator
-stackdumpd perfd stored contentpackd kb juno-acs-helper poll_daemons otaupd otav3"
+stackdumpd perfd stored contentpackd kb juno-acs-helper poll_daemons otaupd otav3}"
 # Only the stock interface needs these, so they start again before it does. ace_eventmgr takes
 # ace_messaging_service with it.
 INTERFACE_SERVICES="demd appmgrd dpmd ace_eventmgr"

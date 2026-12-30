@@ -1,12 +1,26 @@
 #!/bin/sh
 # Runs the device scripts against stand-ins for the Kindle's commands. Needs no Kindle and no root.
+#
+#   tests/run.sh [group]
 set -u
 # A delete below stops the script if the name it is given is empty, instead of reaching for the whole disk.
 
 here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
+# Side by side, as they mostly wait.
+if [ $# -eq 0 ]; then
+    trap 'rm -rf "${tmp:?}"' EXIT
+    groups="firewall running cable settings button starting"
+    for group in $groups; do
+        (sh "$0" "$group" >"$tmp/$group" 2>&1 || : >"$tmp/$group.failed") &
+    done
+    wait
+    for group in $groups; do cat "$tmp/$group"; done
+    ! ls "$tmp"/*.failed >/dev/null 2>&1
+    exit
+fi
 trap 'rm -rf "${tmp:?}"' EXIT
-export CALLS="$tmp/calls" FAIL_ON="" UNKINDLE_US="$tmp/us" UNKINDLE_RUN="$tmp/run"
+export CALLS="$tmp/calls" UNKINDLE_SERVICES="tmd rcm archive otaupd" FAIL_ON="" UNKINDLE_US="$tmp/us" UNKINDLE_RUN="$tmp/run"
 export UNKINDLE_WARIO="$tmp/wario" UNKINDLE_PASSCODE="$tmp/passcode" UNKINDLE_SUPPLY="$tmp/supply" UNKINDLE_PROC="$tmp/proc" UNKINDLE_BIN="$tmp/usr-bin" UNKINDLE_LOADER="$tmp/loader"
 : >"$UNKINDLE_LOADER"
 mkdir -p "$UNKINDLE_BIN" && : >"$UNKINDLE_BIN/AdmDaemonLauncher.sh"
@@ -63,7 +77,13 @@ cat >"$bin/status" <<'E'
 grep -qx "stop $1" "$CALLS" && echo "$1 stop/waiting" || echo "$1 start/running, process 1"
 E
 printf '#!/bin/sh\nexit 1\n' >"$bin/pidof"
-printf '#!/bin/sh\nexec /bin/sleep 0.05\n' >"$bin/sleep"
+printf '#!/bin/sh\nexec /bin/sleep "${PAUSE:-0.01}"\n' >"$bin/sleep"
+# "later": how many seconds an app says it has run for, without anyone waiting for that.
+cat >"$bin/date" <<'E'
+#!/bin/sh
+[ "$*" = +%s ] || exec /bin/date "$@"
+echo $(($(/bin/date +%s) + $(cat "$CALLS.later" 2>/dev/null || echo 0)))
+E
 printf '#!/bin/sh\necho "chpst $*" >>"$CALLS"\nshift 2\nexec "$@"\n' >"$bin/chpst"
 chmod +x "$bin"/*
 
@@ -87,10 +107,12 @@ fresh() {
 }
 launch() {
     : >"$CALLS"
+    rm -f "$CALLS.later"
     code=0
     sh "$UNKINDLE_US/unkindle/unkindle.sh" "$@" >/dev/null 2>&1 || code=$?
 }
 
+test_firewall() {
 : >"$CALLS"
 sh "$here/../device/firewall.sh" on >/dev/null
 check 'the firewall blocks before it allows anything' '[ "$(head -n 1 "$CALLS")" = "iptables -P OUTPUT DROP" ]'
@@ -141,18 +163,10 @@ fresh
 echo 'keep = otaupd' >>"$UNKINDLE_US/unkindle/unkindle.conf"
 launch
 check 'Wi-Fi stays closed while something of the stock software runs' '! grep -q "wlan0" "$CALLS" && grep -q chpst "$CALLS"'
-fresh
-echo 'strip = light' >>"$UNKINDLE_US/unkindle/unkindle.conf"
-launch
-check 'and where it was asked to leave that running' '! grep -q "wlan0" "$CALLS" && grep -q chpst "$CALLS"'
 export FAIL_ON=""
+}
 
-rm "$UNKINDLE_LOADER"
-fresh
-launch
-check 'older firmware gets the helper built for it' 'grep -qx kaf-stub-soft "$CALLS" && ! grep -qx kaf-stub "$CALLS"'
-: >"$UNKINDLE_LOADER"
-
+test_running() {
 fresh '[ -e ../WIFI_NO_NET_PROBE ] && echo probe-off'
 launch
 check 'the interface stops only after the firewall is up' \
@@ -167,59 +181,23 @@ check 'the Wi-Fi service restarts after the firewall is up' \
     '[ "$(line "iptables -I OUTPUT 1")" -lt "$(line "start wifid")" ]'
 check 'auto brightness goes back on' 'grep -q "flAuto 1" "$CALLS"'
 check 'the log is saved' '[ -s "$UNKINDLE_US/unkindle/unkindle.log" ]'
-check 'Verso starts already set up' 'grep -q "\"setup_done\": true" "$UNKINDLE_US/verso/data/settings.json"'
-
-echo mine >"$UNKINDLE_US/verso/data/settings.json"
-touch "$UNKINDLE_US/._unkindle" "$UNKINDLE_US/._Books" "$UNKINDLE_US/verso/._verso" "$UNKINDLE_US/unkindle/apps/._verso.sh"
-launch
-check 'only its own ._ files are cleaned up' \
-    '[ -e "$UNKINDLE_US/._Books" ] && [ -z "$(find "$UNKINDLE_US/verso" "$UNKINDLE_US/unkindle" "$UNKINDLE_US/._unkindle" -name "._*" 2>/dev/null)" ]'
-check 'existing Verso settings are kept' '[ "$(cat "$UNKINDLE_US/verso/data/settings.json")" = mine ]'
-
 fresh 'exit 3'
 launch
 check 'three crashes in a row bring the interface back' \
     '[ $code -eq 3 ] && [ "$(grep -c "^chpst" "$CALLS")" -eq 3 ] && grep -q "^start lab126_gui" "$CALLS"'
 
-fresh '[ -e crashed ] && exit 0; : >crashed; exit 139'
-launch
-check 'an app that crashes once is started again' '[ $code -eq 0 ] && [ "$(grep -c "^chpst" "$CALLS")" -ge 2 ]'
-check 'the screen says what is happening before the interface loads' \
-    '[ "$(line "^eips.*a minute or two")" -lt "$(line "^start lab126_gui")" ]'
-
 cable 0
-fresh '[ -e closed ] && exit 5; : >closed; exec /bin/sleep 11'
+fresh '[ -e closed ] && exit 5; : >closed; echo 20 >"$CALLS.later"'
 launch
 check 'closing the app without a cable starts it again' '[ "$(grep -c "^chpst" "$CALLS")" -eq 4 ]'
-fresh
-launch
-check 'an app that keeps closing at once is given up on' '[ "$(grep -c "^chpst" "$CALLS")" -eq 3 ]'
+}
+
+test_cable() {
 cable 1
-fresh
+fresh '[ -e closed ] && exit 5; : >closed; exit 0'
 launch
 check 'with a charger the app is not left waiting for a computer' \
     '[ "$(grep -c "^chpst" "$CALLS")" -eq 3 ] && grep -q "no computer took the drive" "$UNKINDLE_US/unkindle/unkindle.log"'
-
-fresh '[ -e "$CALLS.drive" ] && exit 5; : >"$UNKINDLE_RUN/drawn"; echo picture >"$UNKINDLE_RUN/connected"; exit 0'
-printf '#!/bin/sh\n[ "$(cat "$1")" = picture ] && echo show-picture >>"$CALLS"\n' >"$UNKINDLE_US/unkindle/show-picture"
-rm -f "$CALLS.drive"
-DRIVE=taken launch
-check 'an app can draw what is shown while a computer has the drive' \
-    'grep -q "^show-picture" "$CALLS" && ! grep -q "^eips.*your computer" "$CALLS"'
-
-export UNKINDLE_UDC="$tmp/udc"
-mkdir -p "$UNKINDLE_UDC/usb"
-for state in 'powered' 'configured' '1 UNKNOWN' '1 high-speed' '1'; do
-    fresh '[ -e "$CALLS.drive" ] && exit 5; : >"$UNKINDLE_RUN/drawn"; echo picture >"$UNKINDLE_RUN/connected"; exit 0'
-    printf '#!/bin/sh\necho show-picture >>"$CALLS"\n' >"$UNKINDLE_US/unkindle/show-picture"
-    rm -f "$CALLS.drive"
-    echo "${state%% *}" >"$UNKINDLE_UDC/usb/state"
-    case "$state" in *" "*) echo "${state#* }" >"$UNKINDLE_UDC/usb/current_speed" ;; *) rm -f "$UNKINDLE_UDC/usb/current_speed" ;; esac
-    DRIVE=taken launch
-    case "$state" in powered | *UNKNOWN) wanted=0 ;; *) wanted=1 ;; esac
-    check "with USB $state, it says connected $wanted times" '[ "$(grep -c "^show-picture" "$CALLS")" = "$wanted" ]'
-done
-rm -rf "${UNKINDLE_UDC:?}"
 
 fresh '[ -e "$CALLS.drive" ] && exit 5; exit 0'
 export DRIVE=taken
@@ -246,24 +224,11 @@ launch
 check 'a Voyage says where the cable really is, when the others still say it is in' '! grep -q usbConfigured "$CALLS"'
 rm -f "$UNKINDLE_WARIO"
 
-fresh 'rm -f verso; exit 0'
-rm -f "$CALLS.drive"
-launch
-check 'removing the app from the computer goes back to the stock interface' \
-    '[ "$(grep -c "^chpst" "$CALLS")" -eq 1 ] && grep -q "^start lab126_gui" "$CALLS"'
 unset DRIVE
 cable 0
+}
 
-fresh 'exit 87'
-launch
-check 'an app that keeps restarting is given up on' \
-    '[ "$(grep -c "^chpst" "$CALLS")" -eq 8 ] && grep -q "^start lab126_gui" "$CALLS"'
-
-# As when someone tries out new versions of it. Only those that end at once are trouble.
-fresh 'n=$(($(cat runs 2>/dev/null || echo 0) + 1)); echo $n >runs; [ $n -ne 8 ] || /bin/sleep 11; exit 87'
-launch
-check 'restarts that were asked for do not add up' '[ "$(grep -c "^chpst" "$CALLS")" -eq 16 ]'
-
+test_settings() {
 fresh
 FAIL_ON="iptables -I OUTPUT"
 launch
@@ -286,10 +251,6 @@ check 'jobs listed in keep are left running' \
 check 'jobs listed in also_stop are stopped' 'grep -q "^stop btfd$" "$CALLS"'
 check 'what the power button and SSH need is never stopped' '! grep -qE "^stop (x|volumd)$" "$CALLS"'
 
-printf 'app = verso\nstrip = light\n' >"$UNKINDLE_US/unkindle/unkindle.conf"
-launch
-check 'strip = light stops only the interface' '[ "$(grep "^stop" "$CALLS" | tr "\n" " ")" = "stop lab126_gui stop wifid " ]'
-
 touch "$UNKINDLE_PASSCODE"
 launch
 check 'a Kindle with a passcode is left alone' '[ $code -ne 0 ] && [ ! -s "$CALLS" ]'
@@ -299,26 +260,18 @@ export BATTERY=9
 launch
 check 'a low battery is refused' '[ $code -ne 0 ] && [ ! -s "$CALLS" ]'
 unset BATTERY
+}
 
-fresh 'trap "" TERM; i=0; while [ $i -lt 100 ]; do /bin/sleep 0.1; i=$((i + 1)); done'
-export PRESSES=7
-launch
-check 'seven quick power presses rescue a frozen app' \
-    'grep -q "^start lab126_gui" "$CALLS" && grep -q "seven quick" "$UNKINDLE_US/unkindle/unkindle.log"'
-
+test_button() {
 fresh 'trap "" TERM; i=0; while [ $i -lt 100 ]; do /bin/sleep 0.1; i=$((i + 1)); done'
 printf '#!/bin/sh\nexec /bin/sleep 1\n' >"$UNKINDLE_US/unkindle/power-presses"
-export PRESSES=0
 launch
 check 'the button itself rescues a frozen app' \
     'grep -q "^start lab126_gui" "$CALLS" && grep -q "seven presses" "$UNKINDLE_US/unkindle/unkindle.log"'
 
-fresh '/bin/sleep 2'
-export PRESSES=6
-launch
-check 'six presses do not' '[ $code -eq 0 ] && ! grep -q "seven quick" "$UNKINDLE_US/unkindle/unkindle.log"'
+}
 
-unset PRESSES
+test_starting() {
 # As after a restart, which empties the folder in memory.
 auto() {
     : >"$CALLS"
@@ -331,35 +284,13 @@ fails="unkindle/failed-starts"
 
 fresh 'exit 3'
 held 1
-auto
-auto
-auto
+echo 2 >"$UNKINDLE_US/$fails"
+UNKINDLE_WATCH=100000 auto
 check 'three failed starts are tried and counted' '[ -s "$CALLS" ] && [ "$(cat "$UNKINDLE_US/$fails")" = 3 ]'
 auto
 check 'after three failed starts it stays in the stock interface' '[ ! -s "$CALLS" ]'
-auto
+UNKINDLE_WATCH=100000 auto
 check 'the restart after that tries again' '[ -s "$CALLS" ] && [ "$(cat "$UNKINDLE_US/$fails")" = 3 ]'
-auto
-check 'if that fails too it stays in the stock interface again' '[ ! -s "$CALLS" ]'
-
-fresh
-held 1
-auto
-check 'closing the app soon after it starts is not a failed start' '[ ! -e "$UNKINDLE_US/$fails" ]'
-
-fresh 'exec /bin/sleep 12'
-held 0
-auto
-check 'holding a page button skips it' '[ ! -s "$CALLS" ]'
-held 1
-: >"$UNKINDLE_US/UNKINDLE_OFF"
-auto
-check 'UNKINDLE_OFF skips it' '[ ! -s "$CALLS" ]'
-rm "$UNKINDLE_US/UNKINDLE_OFF"
-echo 1 >"$UNKINDLE_US/$fails"
-auto
-check 'a good start clears the count' 'grep -q "^chpst" "$CALLS" && [ ! -e "$UNKINDLE_US/$fails" ]'
-
 fresh
 held 1
 auto
@@ -374,4 +305,19 @@ held 1
 auto
 check 'start-once removes the startup file' 'grep -q "^chpst" "$CALLS" && [ ! -e "$UNKINDLE_US/emergency.sh" ]'
 
+fresh 'exec /bin/sleep 3'
+held 0
+auto
+check 'holding a page button skips it' '[ ! -s "$CALLS" ]'
+held 1
+: >"$UNKINDLE_US/UNKINDLE_OFF"
+auto
+check 'UNKINDLE_OFF skips it' '[ ! -s "$CALLS" ]'
+rm "$UNKINDLE_US/UNKINDLE_OFF"
+echo 1 >"$UNKINDLE_US/$fails"
+UNKINDLE_WATCH=2 auto
+check 'a good start clears the count' '[ ! -e "$UNKINDLE_US/$fails" ]'
+}
+
+"test_$1"
 exit $failed

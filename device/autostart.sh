@@ -5,7 +5,7 @@
 # To stay in the stock interface: hold a page button while the Kindle starts, or put an empty file called
 # UNKINDLE_OFF on the Kindle's drive. To turn this off for good, delete emergency.sh.
 
-# UNKINDLE_US and UNKINDLE_RUN are for tests.
+# UNKINDLE_US, UNKINDLE_RUN and UNKINDLE_WATCH are for tests.
 US="${UNKINDLE_US:-/mnt/us}"
 RUN="${UNKINDLE_RUN:-/var/tmp/unkindle}"
 HOME_DIR="$US/unkindle"
@@ -66,7 +66,7 @@ log "starting Unkindle"
 /bin/sh "$HOME_DIR/unkindle.sh" >>"$LOG" 2>&1 &
 pid=$!
 waited=0
-while [ "$waited" -lt 90 ]; do
+while [ "$waited" -lt "${UNKINDLE_WATCH:-90}" ]; do
     if ! kill -0 "$pid" 2>/dev/null; then
         wait "$pid"
         rc=$?
