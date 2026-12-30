@@ -328,8 +328,8 @@ async function choose() {
   const shares = sharesWifi(kindle.check);
   const tried = {
     works: "",
-    should: "It should work on this model, but nobody has tried yet.",
-    may: "<strong>It may not work on this model:</strong> nobody has tried yet, and it is quite different from those it was made on.",
+    should: "Not tested on this model yet, but it should work.",
+    may: "<strong>Not tested on this model yet.</strong> It may well work. If it cannot start, Amazon's software comes back by itself.",
   }[kuiwiOn(kindle.check)];
   show(3, `
     <h1 id="title"></h1>
@@ -491,7 +491,7 @@ function koboStart() {
     ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kobo inside your browser. Nothing real is changed.</div>` : ""}
     <h2>You need</h2>
     <ul>
-      <li>A <strong>Kobo Libra 2</strong>. Other Kobos do not work yet.</li>
+      <li>A Kobo. It is tested on the <strong>Libra 2</strong>. Others may well work, but nobody has tried yet.</li>
       <li>Its USB cable.</li>
       <li>A copy of your books on a computer, just in case.</li>
     </ul>
@@ -525,12 +525,6 @@ async function koboPick() {
     throw new Error(`"${root.name}" is not a Kobo. Choose the one called "KOBOeReader".`);
   }
   drive = picked;
-  if (!found.model) {
-    return show(2, `
-      <h1>Not this Kobo yet</h1>
-      <p>So far this only works on the Libra 2. Nothing was changed.</p>`,
-    [["Choose another", koboConnect, "main"]]);
-  }
   if (found.waiting) {
     return show(2, `
       <h1>Your Kobo has an update to finish</h1>
@@ -547,6 +541,8 @@ function koboReady(found) {
   show(3, `
     <h1>${found.installed ? "Unkindle is on this Kobo" : "Your Kobo is ready"}</h1>
     ${news}
+    ${found.model ? "" : `<div class="box"><p><strong>Nobody has tried this on your model yet.</strong> It may well work. If it cannot start three times
+      in a row, your Kobo opens its own software again. You can undo everything here.</p></div>`}
     <details>
       <summary>More settings</summary>
       <label class="check"><input type="checkbox" id="wifi"${blocked ? " checked" : ""}><span>Keep Kobo's own software offline</span>

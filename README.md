@@ -26,10 +26,8 @@ next restart.
 | Kindle Oasis 3 (2019) | **Works** |
 | Kindle Voyage | **Works** |
 | Kobo Libra 2 | **Works** |
-| Kindle Oasis 2, Paperwhite 3 and 4 | Should work, not tried yet |
-| Any other Kindle | May work, not tried yet |
-
-Other Kobos do not work yet.
+| Kindle Oasis 2, Paperwhite 3 and 4 | Should work, not tested yet |
+| Any other Kindle or Kobo | Not tested. Many may well work. |
 
 **Please [say how it went](../../discussions/new?category=device-reports)**, whether it worked or not.
 
