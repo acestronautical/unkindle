@@ -2,18 +2,18 @@
 
 # Unkindle
 
-**Make your Kindle or Kobo just an e-reader.** Unkindle shuts down the software it came with and starts straight into an
-open-source reading app. No store, no ads and no account.
+**Make your Kindle or Kobo just an e-reader.** Unkindle replaces everything you see on it, the home screen, library, store and ads,
+with free, open-source software made only for reading. No account needed.
 
-<p align="center"><img src="site/preview.png" width="90%" alt="Kuiwi, a reading app Unkindle can start: a library of covers, and a page of a book"></p>
+<p align="center"><img src="site/preview.png" width="90%" alt="Kuiwi, which can take the place of the original software: a library of covers, and a page of a book"></p>
 
 ### [Set it up →](https://acestronautical.github.io/unkindle/)
 
 This runs in Chrome or Edge on a computer, with nothing to install, and can undo it all. To look around first, try it
 [with a pretend Kindle](https://acestronautical.github.io/unkindle/?demo).
 
-**To go back to the original software at any time, press the power button seven times quickly.** Your reading app returns at the next
-restart.
+**To go back to the original software at any time, press the power button seven times quickly.** Your new software returns at the
+next restart.
 
 > [!WARNING]
 > **This is experimental, and at your own risk.** Changing how an e-reader starts could stop it working. It has only been tested
@@ -21,7 +21,7 @@ restart.
 
 ## Does it work on mine?
 
-| | Status | Your app online? |
+| | Status | Can go online? |
 |---|---|---|
 | Kindle Oasis 3 (2019) | **Works** | Yes |
 | Kobo Libra 2 | **Works.** The setup page offers it once Kuiwi 1.3 is out | Yes |
@@ -29,14 +29,14 @@ restart.
 | Kindle Paperwhite 2 and 3, Voyage | Should work, not tried yet | No |
 | Kindle Paperwhite 5 and later, Basic (2024), Scribe | May work, not tried yet | No |
 
-Where your app cannot be online, add books by cable. Other Kobos do not work yet.
+Those that cannot go online get their books by cable. Other Kobos do not work yet.
 
 **Please [say how it went](../../discussions/new?category=device-reports)**, whether it worked or not.
 
 **A Kindle** has to be [jailbroken](https://kindlemodding.org/jailbreaking/) first, with firmware 5.12.2.2 or later, no passcode, and
 show up as a USB drive, which many from 2024 on do not. The setup page checks it for you. **A Kobo** needs no jailbreak.
 
-## Reading apps
+## What you can put on it
 
 | | [Kuiwi](https://github.com/acestronautical/kuiwi) | [Verso](https://github.com/ShaderCompilation/Verso) | [KOReader](https://github.com/koreader/koreader) |
 |---|---|---|---|
@@ -44,7 +44,7 @@ show up as a USB drive, which many from 2024 on do not. The setup page checks it
 | Opens | EPUB, MOBI, AZW3, FB2, HTML | EPUB, PDF, FB2, comics | All of those, plus DjVu and more |
 | Works on | Oasis 2 and 3, Libra 2 | All Kindles above | All Kindles above |
 
-On a Kindle you can switch between them, or use an app of your own. You can also
+On a Kindle you can switch between them, or use something of your own. You can also
 [try Kuiwi in your browser](https://acestronautical.github.io/kuiwi/). None of them open books that are locked to Amazon or Kobo.
 
 ## Adding books
@@ -64,14 +64,14 @@ device**, tick **EPUB** and move it to the top.
 
 | | |
 |---|---|
-| The app is frozen, or you want the original software | Press the power button seven times quickly, and wait a minute or two |
+| It is frozen, or you want the original software | Press the power button seven times quickly, and wait a minute or two |
 | Nothing responds | Hold the power button for about 40 seconds to restart |
 | You want to skip Unkindle once | Hold a page button while it starts. On a Kindle, until the home screen has been up for 15 seconds |
 
-If your app keeps closing as soon as it opens, the original software comes back by itself.
+If the new software keeps closing as soon as it starts, the original software comes back by itself.
 
 - **Unplug it before you restart it.** Unkindle cannot start while a computer has its drive.
-- **On a Kindle, Amazon's software can use Wi-Fi until your app appears.** Turn on airplane mode before a restart to prevent that.
+- **On a Kindle, Amazon's software can use Wi-Fi until the new one appears.** Turn on airplane mode before a restart to prevent that.
 - **To join a new Wi-Fi network** with Verso or KOReader, go back to Amazon's interface for a moment. Kuiwi does it itself.
 
 ## Uninstalling
@@ -83,8 +83,8 @@ Without the page, put an empty file called `UNKINDLE_OFF` on the drive and resta
 
 ## How it works
 
-Nothing of Amazon's or Kobo's is deleted. Their software is stopped each time the device starts, and then your app opens. If the app
-closes, it opens again.
+Nothing of Amazon's or Kobo's is deleted. Their software is stopped each time the device starts, and the new one takes
+its place. If that closes, it starts again.
 
 - **On a Kindle,** the jailbreak starts Unkindle. Only what the hardware needs keeps running: power, screen, USB, Bluetooth and
   Wi-Fi. A firewall keeps Amazon's software off the internet.
@@ -100,13 +100,13 @@ The setup page covers most of these. They are in `unkindle/unkindle.conf` on the
 | `app` | `kuiwi`, `verso`, `koreader`, `custom`, or any file you add to `unkindle/apps/` |
 | `strip` | `light` stops only the interface, `standard` also stops background jobs, `full` also stops what only the interface uses |
 | `keep`, `also_stop` | Exceptions, by job name. `also_stop = btfd` turns off Bluetooth |
-| `network` | `app` lets only your app online, `off` blocks everything and turns Wi-Fi off |
+| `network` | `app` lets only your new software online, `off` blocks everything and turns Wi-Fi off |
 
 `unkindle/unkindle.log` and `unkindle/autostart.log` say what happened.
 
 </details>
 
-What is planned is in [Kuiwi's roadmap](https://github.com/acestronautical/kuiwi/blob/main/ROADMAP.md). To build it or add an app, see
+What is planned is in [Kuiwi's roadmap](https://github.com/acestronautical/kuiwi/blob/main/ROADMAP.md). To build it or add other software, see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence and credits

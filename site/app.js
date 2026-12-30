@@ -104,16 +104,16 @@ function start() {
   show(0, `
     <h1>Make your Kindle just an e-reader</h1>
     ${brandOption()}
-    <p>Your Kindle opens into the reading app you choose, instead of Amazon's store and home screen. Amazon's software is shut down
-      and cut off from the internet.</p>
+    <p>This replaces everything you see on your Kindle, the home screen, library, store and ads, with free software made only for reading.
+      Amazon's own is shut down and cut off from the internet.</p>
     <p>Your books stay, and you can undo it here at any time.</p>
     ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kindle inside your browser. Nothing real is changed.</div>` : ""}
     <details>
       <summary>How does it work?</summary>
       <ol>
         <li>The Kindle starts, and Amazon's interface loads as it always does.</li>
-        <li>Unkindle shuts it down, blocks Amazon's software from the internet, and opens your app.</li>
-        <li>If you close your app or it crashes, it opens again. Amazon's interface stays off.</li>
+        <li>Unkindle shuts it down, blocks Amazon's software from the internet, and starts your new software in its place.</li>
+        <li>If that closes or crashes, it starts again. Amazon's interface stays off.</li>
       </ol>
       <p>Nothing of Amazon's is deleted, so uninstalling Unkindle puts the Kindle back as it was.</p>
     </details>
@@ -163,9 +163,9 @@ function connect(back = false) {
     <h1>${back ? "Uninstall Unkindle" : "Connect your Kindle"}</h1>
     ${back ? `<p>First, connect the Kindle. Nothing is removed until you confirm on the next screen, where you can also change settings instead.</p>` : ""}
     <ol>
-      ${back ? `<li><strong>Leave the reading app open</strong> for now.</li>` : ""}
+      ${back ? `<li><strong>Leave Kuiwi, Verso or KOReader open</strong> for now.</li>` : ""}
       <li>Wake the Kindle and plug it into this computer.</li>
-      ${back ? `<li><strong>Close the reading app.</strong> In Kuiwi, ${APPS.kuiwi.close}. In Verso, tap <strong>Exit to connect to computer</strong> when it asks, or ${APPS.verso.close}. In KOReader,
+      ${back ? `<li><strong>Let the computer have the drive.</strong> In Kuiwi, ${APPS.kuiwi.close}. In Verso, tap <strong>Exit to connect to computer</strong> when it asks, or ${APPS.verso.close}. In KOReader,
         ${APPS.koreader.close}.</li>` : ""}
       <li>Wait until it appears as a drive called <strong>Kindle</strong>.</li>
       <li>Click the button, choose that drive, and allow this page to change it.</li>
@@ -187,7 +187,7 @@ function connect(back = false) {
 function notInstalled() {
   show(1, `
     <h1>Unkindle is not on this Kindle</h1>
-    <p>There is nothing to uninstall. If it still starts into a reading app, restart it by holding the power button for about 40 seconds.</p>`,
+    <p>There is nothing to uninstall. If Amazon's home screen still does not appear, restart it by holding the power button for about 40 seconds.</p>`,
   [["Set up this Kindle", route, "main"], ["Choose another Kindle", () => connect(true)]]);
 }
 
@@ -284,7 +284,7 @@ function results() {
       <li><span>✓</span><span>${esc(model || "Unknown model")}, firmware ${esc(check.firmware)}</span></li>
       <li><span>✓</span><span>The jailbreak works</span></li>
       <li><span>✓</span><span>Amazon's software can be stopped and blocked</span></li>
-      ${offlineOnly(check) ? `<li><span>–</span><span>It cannot let just one app online, so your reading app will be offline too. Add books by cable</span></li>` : ""}
+      ${offlineOnly(check) ? `<li><span>–</span><span>On this model, everything stays offline. Add books by cable</span></li>` : ""}
     </ul>
     ${tested ? "" : `<div class="box warn"><p><strong>You would be one of the first to try this model.</strong> The checks passed,
       but nobody has told us it works yet.</p></div>`}
@@ -336,17 +336,17 @@ async function choose() {
     choice.app = "koreader";
   }
   show(3, `
-    <h1>Choose your reading app</h1>
+    <h1>Choose what replaces Amazon's software</h1>
     <fieldset class="choices"><legend hidden>App</legend>
       ${kuiwi ? radio("app", "kuiwi", "Kuiwi", "Calm and quick, and made for Unkindle. Has a web browser. Reads EPUB, MOBI and AZW3, not PDF or comics. New, and only for the Oasis 2 and 3 so far.") : ""}
       ${radio("app", "verso", "Verso", `Clean and quick, and close to a Kindle in feel.${kuiwi ? "" : " A good first choice."} Reads EPUB, PDF and comics, not MOBI or AZW3.`)}
       ${radio("app", "koreader", "KOReader", "Does nearly everything and has a setting for all of it. Reads almost any format.")}
-      ${radio("app", "custom", "Something else", "An app you have already put on the Kindle.")}
+      ${radio("app", "custom", "Something else", "Another program you have already put on the Kindle.")}
     </fieldset>
     ${kuiwi ? `<p class="soft">Not sure? <a href="https://acestronautical.github.io/kuiwi/" target="_blank" rel="noopener">Try Kuiwi in your browser</a> first.</p>` : ""}
     <div id="books" class="box" role="status" hidden></div>
     <div id="custom" class="box" hidden>
-      <label class="field">Name<input type="text" id="name" value="${esc(choice.custom.name)}" placeholder="My app"></label>
+      <label class="field">Name<input type="text" id="name" value="${esc(choice.custom.name)}" placeholder="My reader"></label>
       <label class="field">Its folder on the Kindle's drive<input type="text" id="folder" value="${esc(choice.custom.folder)}" placeholder="myapp"></label>
       <label class="field">The program to run, inside that folder<input type="text" id="command" value="${esc(choice.custom.command)}" placeholder="myapp"></label>
       <p class="soft">It has to draw the whole screen and read touches itself, without Amazon's interface.</p>
@@ -359,8 +359,8 @@ async function choose() {
         ${radio("strip", "light", "Only the interface", "The home screen, store and ads.")}
       </fieldset>
       <fieldset class="choices"><legend>Internet</legend>
-        ${offline ? "" : radio("network", "app", "Only for your reading app", "For its own downloads and syncing. Amazon's software is blocked.")}
-        ${radio("network", "off", "Off for everything", offline ? "This Kindle cannot let just one app online." : "Wi-Fi stays off.")}
+        ${offline ? "" : radio("network", "app", "Only for your new software", "For its own downloads and syncing. Amazon's is blocked.")}
+        ${radio("network", "off", "Off for everything", offline ? "This Kindle can only have it on or off for everything." : "Wi-Fi stays off.")}
       </fieldset>
       <label class="check"><input type="checkbox" id="bluetooth"${choice.bluetooth ? " checked" : ""}><span>Keep Bluetooth</span>
         <small>For page-turn remotes. Pair them in Amazon's interface first.</small></label>
@@ -381,7 +381,7 @@ async function choose() {
         throw new Error("Fill in all three. The folder and program can use letters, numbers, spaces, dots, dashes and slashes.");
       }
       if (!(await drive.exists(`${folder}/${command}`))) {
-        throw new Error(`There is no "${command}" in "${folder}" on the Kindle. Copy the app there first.`);
+        throw new Error(`There is no "${command}" in "${folder}" on the Kindle. Copy it there first.`);
       }
     }
     await copy();
@@ -442,7 +442,7 @@ function done() {
     <div class="box key">
       <h2>Remember this: seven presses</h2>
       <p>To switch back to Amazon's interface, press the power button <strong>seven times, quickly</strong>. It works at any time,
-        even if the app is frozen. The home screen takes a minute or two to appear. ${esc(name)} returns at the next restart.</p>
+        even if the screen is frozen. The home screen takes a minute or two to appear. ${esc(name)} returns at the next restart.</p>
     </div>
     <ul>
       <li><strong>To add books with Calibre or by cable,</strong> plug the Kindle in and ${choice.app === "kuiwi" ? APPS.kuiwi.close : `close ${esc(name)}`}${choice.app === "verso" ? ", or tap <strong>Exit to connect to computer</strong> when it asks" : ""}.
@@ -484,8 +484,9 @@ function koboStart() {
   show(0, `
     <h1>Make your Kobo just an e-reader</h1>
     ${brandOption()}
-    <p>Your Kobo opens into <a href="https://acestronautical.github.io/kuiwi/" target="_blank" rel="noopener">Kuiwi</a>, a free reading
-      app, instead of Kobo's store and home screen. Kobo no longer sees what you read.</p>
+    <p>This replaces everything you see on your Kobo, the home screen, library and store, with
+      <a href="https://acestronautical.github.io/kuiwi/" target="_blank" rel="noopener">Kuiwi</a>, which is free and made only for reading.
+      Kobo no longer sees what you read.</p>
     <p>Your books stay, and you can undo it here at any time.</p>
     ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kobo inside your browser. Nothing real is changed.</div>` : ""}
     <h2>You need</h2>
