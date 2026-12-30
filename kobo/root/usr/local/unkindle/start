@@ -17,6 +17,11 @@ while ! grep -q ' /mnt/onboard ' /proc/mounts && [ $tries -lt 50 ]; do
 done
 # Only if the drive is surely there, and only without it.
 if [ -d /mnt/onboard/.kobo ] && [ ! -e /mnt/onboard/.adds/unkindle ]; then
+    # Kobo's software may have lost its Wi-Fi networks meanwhile. See wifi.rs in Kuiwi.
+    list=/usr/local/unkindle/wifi.conf
+    kobos=/etc/wpa_supplicant/wpa_supplicant.conf
+    if grep -q '^network=' $list 2>/dev/null && ! grep -q '^network=' $kobos; then cp $list $kobos; fi
+    rm -f /usr/local/unkindle/wifi.conf
     rm -f /etc/udev/rules.d/99-unkindle.rules
     rm -f /usr/local/unkindle/stock-once
     rm -f /usr/local/unkindle/start
