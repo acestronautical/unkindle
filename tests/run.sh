@@ -7,8 +7,9 @@ here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "${tmp:?}"' EXIT
 export CALLS="$tmp/calls" FAIL_ON="" UNKINDLE_US="$tmp/us" UNKINDLE_RUN="$tmp/run"
-export UNKINDLE_WARIO="$tmp/wario" UNKINDLE_PASSCODE="$tmp/passcode" UNKINDLE_SUPPLY="$tmp/supply" UNKINDLE_PROC="$tmp/proc" UNKINDLE_LOADER="$tmp/loader"
+export UNKINDLE_WARIO="$tmp/wario" UNKINDLE_PASSCODE="$tmp/passcode" UNKINDLE_SUPPLY="$tmp/supply" UNKINDLE_PROC="$tmp/proc" UNKINDLE_BIN="$tmp/usr-bin" UNKINDLE_LOADER="$tmp/loader"
 : >"$UNKINDLE_LOADER"
+mkdir -p "$UNKINDLE_BIN" && : >"$UNKINDLE_BIN/AdmDaemonLauncher.sh"
 mkdir -p "$UNKINDLE_SUPPLY/charger" "$UNKINDLE_SUPPLY/battery"
 echo Battery >"$UNKINDLE_SUPPLY/battery/type"
 echo 1 >"$UNKINDLE_SUPPLY/battery/online"
@@ -19,7 +20,7 @@ bin="$tmp/bin"
 mkdir -p "$bin"
 PATH="$bin:$PATH"
 
-for name in iptables ip6tables stop start killall lipc-set-prop lipc-send-event eips reboot; do
+for name in iptables ip6tables mount umount stop start killall lipc-set-prop lipc-send-event eips reboot; do
     cat >"$bin/$name" <<'E'
 #!/bin/sh
 echo "${0##*/} $*" >>"$CALLS"
@@ -97,14 +98,11 @@ check 'only the app group is let out' 'grep -q -- "--gid-owner 7331 -j ACCEPT" "
 check 'everything else is rejected last' \
     '[ "$(grep "^iptables -A UNKINDLE_OUT" "$CALLS" | tail -n 1)" = "iptables -A UNKINDLE_OUT -j REJECT" ]'
 
-check 'where the app can be told apart, nothing else gets out' '! grep -q "192.168" "$CALLS"'
+check 'where the app can be told apart, nothing else gets out' '! grep -q "wlan0" "$CALLS"'
 : >"$CALLS"
 FAIL_ON="-m owner" sh "$here/../device/firewall.sh" on >/dev/null
-check 'where it cannot, the network at home is open, and only after looking up addresses is stopped' \
-    '[ "$(line "iptables -A UNKINDLE_OUT -p tcp --dport 53 -j DROP")" -lt "$(line "iptables -A UNKINDLE_OUT -d 192.168.0.0/16 -j ACCEPT")" ] &&
-        [ "$(line "iptables -A UNKINDLE_OUT -p udp --dport 53")" -lt "$(line "iptables -A UNKINDLE_OUT -d 10.0.0.0/8 -j ACCEPT")" ]'
-check 'and everything else is still rejected last' \
-    '[ "$(grep "^iptables -A UNKINDLE_OUT" "$CALLS" | tail -n 1)" = "iptables -A UNKINDLE_OUT -j REJECT" ]'
+check 'where it cannot, everything is still blocked at first' '! grep -q "wlan0" "$CALLS" &&
+    [ "$(grep "^iptables -A UNKINDLE_OUT" "$CALLS" | tail -n 1)" = "iptables -A UNKINDLE_OUT -j REJECT" ]'
 check 'IPv6 is not touched when the Kindle has none' '! grep -q ip6tables "$CALLS"'
 
 switches="$UNKINDLE_PROC/sys/net/ipv6/conf"
@@ -127,6 +125,27 @@ check 'nothing is stopped when IPv6 can be neither filtered nor turned off' '[ $
 rm -rf "${UNKINDLE_PROC:?}"
 mv "$tmp/ip6tables" "$bin/ip6tables"
 PATH=$full_path
+
+fresh
+export FAIL_ON="-m owner"
+launch
+check 'where the app cannot be told apart, Wi-Fi opens once the rest is closed' \
+    '[ "$(line "stop dynconfig")" -lt "$(line "iptables -I UNKINDLE_OUT 1 -o wlan0")" ] &&
+        [ "$(line "mount --bind .*AdmDaemonLauncher")" -lt "$(line "iptables -I UNKINDLE_OUT 1 -o wlan0")" ] &&
+        [ "$(line "iptables -I UNKINDLE_OUT 1 -o wlan0")" -lt "$(line "chpst")" ]'
+check 'and closes again before the interface comes back' \
+    '[ "$(grep -n "iptables -P OUTPUT DROP" "$CALLS" | tail -n 1 | cut -d: -f1)" -gt "$(line "chpst")" ] &&
+        [ "$(grep -n "iptables -P OUTPUT DROP" "$CALLS" | tail -n 1 | cut -d: -f1)" -lt "$(line "umount")" ] &&
+        [ "$(line "umount")" -lt "$(line "start dynconfig")" ] && [ "$(line "start dynconfig")" -lt "$(line "start lab126_gui")" ]'
+fresh
+echo 'keep = otaupd' >>"$UNKINDLE_US/unkindle/unkindle.conf"
+launch
+check 'Wi-Fi stays closed while something of the stock software runs' '! grep -q "wlan0" "$CALLS" && grep -q chpst "$CALLS"'
+fresh
+echo 'strip = light' >>"$UNKINDLE_US/unkindle/unkindle.conf"
+launch
+check 'and where it was asked to leave that running' '! grep -q "wlan0" "$CALLS" && grep -q chpst "$CALLS"'
+export FAIL_ON=""
 
 rm "$UNKINDLE_LOADER"
 fresh

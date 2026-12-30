@@ -8,12 +8,13 @@
 # crashes in a row, bring the stock interface back.
 # Amazon's software stays blocked from the network until the next restart.
 
-# UNKINDLE_US, UNKINDLE_RUN, UNKINDLE_PASSCODE, UNKINDLE_SUPPLY, UNKINDLE_WARIO and UNKINDLE_LOADER are for tests.
+# UNKINDLE_US, UNKINDLE_RUN, UNKINDLE_BIN, UNKINDLE_PASSCODE, UNKINDLE_SUPPLY, UNKINDLE_WARIO and UNKINDLE_LOADER are for tests.
 US="${UNKINDLE_US:-/mnt/us}"
 RUN="${UNKINDLE_RUN:-/var/tmp/unkindle}"
 HOME_DIR="$US/unkindle"
 CONF="$HOME_DIR/unkindle.conf"
 LOG="$RUN/unkindle.log"
+BIN="${UNKINDLE_BIN:-/usr/bin}"
 PASSCODE="${UNKINDLE_PASSCODE:-/var/local/system/userpasswdenabled}"
 SUPPLY="${UNKINDLE_SUPPLY:-/sys/class/power_supply}"
 WARIO="${UNKINDLE_WARIO:-/sys/devices/system/wario_charger/wario_charger0/connected}"
@@ -29,6 +30,10 @@ stackdumpd perfd stored contentpackd kb juno-acs-helper poll_daemons otaupd otav
 # Only the stock interface needs these, so they start again before it does. ace_eventmgr takes
 # ace_messaging_service with it.
 INTERFACE_SERVICES="demd appmgrd dpmd ace_eventmgr"
+# Closed as well where the firewall cannot tell the app from Amazon's software. D-Bus starts the programs whenever something
+# asks for them, so they are covered up until the interface comes back.
+ALONE_SERVICES="dynconfig mcsd"
+ALONE_PROGRAMS="AdmDaemonLauncher.sh AdmDaemon certmand wifilocker"
 # powerd ignores the power button when blanket, which x runs, does not answer. That would disable the rescue.
 # SSH stops when volumd does.
 NEVER_STOP="x powerd lipcd dbus lab126 system volumd sshd usbnetd usbnetlite usbnetlite-preinit usbnet-autostart"
@@ -92,6 +97,9 @@ esac
 
 # Before anything stops, so a failure leaves the stock interface running.
 /bin/sh "$RUN/firewall.sh" on >>"$LOG" 2>&1 || fail "the firewall could not be set up"
+# Then Amazon's software has to be gone before the app gets the network.
+ALONE=""
+grep -q "cannot match by group" "$LOG" && ALONE=1
 
 # An app may turn Wi-Fi off before it restarts the Kindle, so that Amazon's software cannot use it before this. The file says
 # to turn it on again.
@@ -302,6 +310,11 @@ restore() {
     usb_page_on
     killall kaf-stub 2>/dev/null
     [ "$FL_AUTO" = 1 ] && lipc-set-prop com.lab126.powerd flAuto 1 2>/dev/null
+    if [ -n "$ALONE" ]; then
+        /bin/sh "$RUN/firewall.sh" on >>"$LOG" 2>&1
+        for program in $ALONE_PROGRAMS; do umount "$BIN/$program" 2>/dev/null; done
+        INTERFACE_SERVICES="$ALONE_SERVICES $INTERFACE_SERVICES"
+    fi
     for job in $INTERFACE_SERVICES; do
         status "$job" 2>/dev/null | grep -q 'stop/waiting' && start "$job" >/dev/null 2>&1
     done
@@ -341,6 +354,7 @@ case "$(setting strip)" in
     standard) ;;
     *) SERVICES="$SERVICES $INTERFACE_SERVICES" ;;
 esac
+[ -n "$ALONE" ] && [ -n "$SERVICES" ] && SERVICES="$SERVICES $ALONE_SERVICES"
 
 rescue_by_button &
 RESCUE_PID=$!
@@ -351,6 +365,27 @@ for job in $SERVICES $(setting also_stop); do
     status "$job" 2>/dev/null | grep -q 'start/running' || continue
     stop "$job" >/dev/null 2>&1 && log "stopped $job"
 done
+
+is_alone() {
+    [ -n "$SERVICES" ] || { log "Amazon's software was left running"; return 1; }
+    for job in $SERVICES $INTERFACE_SERVICES; do
+        status "$job" 2>/dev/null | grep -q 'start/running' && { log "$job is still running"; return 1; }
+    done
+    printf '#!/bin/sh\n' >"$RUN/nothing" && chmod 755 "$RUN/nothing" || return 1
+    for program in $ALONE_PROGRAMS; do
+        [ -e "$BIN/$program" ] || continue
+        mount --bind "$RUN/nothing" "$BIN/$program" || { log "could not cover up $program"; return 1; }
+        killall "$program" 2>/dev/null
+    done
+    return 0
+}
+if [ -n "$ALONE" ]; then
+    if is_alone && /bin/sh "$RUN/firewall.sh" open >>"$LOG" 2>&1; then
+        log "Amazon's software is closed; $APP_NAME can use Wi-Fi"
+    else
+        log "$APP_NAME cannot use the network"
+    fi
+fi
 
 # Amazon's Wi-Fi service leaves any network from which it cannot reach Amazon, unless this file exists.
 if [ ! -e "$US/WIFI_NO_NET_PROBE" ]; then

@@ -2,6 +2,7 @@
 # Blocks all outgoing traffic except from the app Unkindle runs.
 #
 #   firewall.sh on       block everything else until the next restart
+#   firewall.sh open     let everything use Wi-Fi, once Amazon's software is closed
 #   firewall.sh status   show the rules and how much each has matched
 #   firewall.sh off      go back to the stock rules
 #
@@ -28,8 +29,7 @@ block() {
     # Where neither works, as on Kindles from before 2016, they are dropped.
     "$ipt" -A $CHAIN -p udp --dport 53 -j REJECT 2>/dev/null || "$ipt" -A $CHAIN -p udp --dport 53 -j DROP || return 1
     if [ -z "$by_group" ]; then
-        echo "this Kindle cannot match by group; the app can only use the network at home"
-        [ "$ipt" = iptables ] && near
+        echo "this Kindle cannot match by group"
     fi
     # Rejecting makes blocked programs fail at once instead of retrying into silence.
     "$ipt" -A $CHAIN -j REJECT || "$ipt" -A $CHAIN -j DROP || return 1
@@ -37,14 +37,8 @@ block() {
     "$ipt" -I OUTPUT 1 -j $CHAIN
 }
 
-# Networks at home, for a computer or a phone that sends books. Nothing of Amazon's is there, and looking up addresses, also over
-# TCP, is stopped, so that a router cannot be asked where Amazon is.
-near() {
-    iptables -A $CHAIN -p tcp --dport 53 -j DROP || return 0
-    for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 255.255.255.255/32; do
-        iptables -A $CHAIN -d "$net" -j ACCEPT
-    done
-}
+# For a Kindle that cannot match by group. Not for mobile data, nor for IPv6, which the app can do without.
+open_wifi() { iptables -I $CHAIN 1 -o wlan0 -j ACCEPT; }
 
 unblock() {
     "$1" -D OUTPUT -j $CHAIN 2>/dev/null
@@ -79,7 +73,8 @@ off() {
 
 case "${1:-}" in
     on) on ;;
+    open) open_wifi ;;
     off) off ;;
     status) iptables -L OUTPUT -n -v && iptables -L $CHAIN -n -v ;;
-    *) sed -n '4,6s/^# *//p' "$0" >&2; exit 2 ;;
+    *) sed -n '4,7s/^# *//p' "$0" >&2; exit 2 ;;
 esac

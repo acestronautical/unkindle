@@ -87,7 +87,8 @@ Nothing of Amazon's or Kobo's is deleted. Their software is stopped each time th
 its place. If that closes, it starts again.
 
 - **On a Kindle,** the jailbreak starts Unkindle. Only what the hardware needs keeps running: power, screen, USB, Bluetooth and
-  Wi-Fi. A firewall keeps Amazon's software off the internet.
+  Wi-Fi. A firewall keeps Amazon's software off the internet. Kindles
+  from before 2016 cannot tell one program from another there, so on those, Wi-Fi opens only once Amazon's software is closed.
 - **On a Kobo,** all of Kobo's software is stopped. When you go back to it, it stays offline unless you choose otherwise during setup.
 
 <details>
