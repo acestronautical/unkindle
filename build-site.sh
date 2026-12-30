@@ -33,4 +33,21 @@ grep -v '^#' apps.txt | while read -r app folder sum url; do
     (cd dist/by-hand && zip -qrX "$out/files/by-hand-$app.zip" .)
 done
 rm -rf dist/by-hand
+# What the page says an update brings. Kuiwi has it in a file, and its releases before that only in their address.
+python3 - "$out/files" apps.txt <<'END'
+import json, re, sys, zipfile
+from pathlib import Path
+folder, apps = Path(sys.argv[1]), Path(sys.argv[2]).read_text()
+found = {}
+for name in ("kuiwi", "kuiwi-kobo"):
+    path = folder / f"{name}.zip"
+    if not path.exists():
+        continue
+    with zipfile.ZipFile(path) as zip:
+        if "kuiwi/assets/version" in zip.namelist():
+            found[name] = zip.read("kuiwi/assets/version").decode().strip()
+        elif at := re.search(rf"^{name} .*/download/v([^/]+)/", apps, re.M):
+            found[name] = at[1]
+(folder / "versions.json").write_text(json.dumps(found) + "\n")
+END
 du -sh dist/site

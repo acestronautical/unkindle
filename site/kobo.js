@@ -25,6 +25,7 @@ export async function inspect(drive) {
     id,
     firmware: parts[2] || null,
     installed: await drive.exists(START),
+    version: (await drive.text(`${APP}/assets/version`))?.trim() || null,
     settings: parse(await drive.text(SETTINGS)),
     waiting: await drive.exists(UPDATE),
   };

@@ -124,6 +124,7 @@ export async function inspect(drive) {
       : "other",
     check: check.done === "yes" ? check : null,
     installed: await drive.exists("unkindle/unkindle.sh"),
+    kuiwi: (await drive.text("kuiwi/assets/version"))?.trim() || null,
     settings: parsePairs(await drive.text("unkindle/unkindle.conf")),
   };
 }

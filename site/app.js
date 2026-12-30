@@ -89,6 +89,19 @@ function onBrand() {
   }));
 }
 
+/** What an update to Kuiwi changes, in words. `now` is nothing for versions that did not say. */
+async function versions(file, now) {
+  let next = null;
+  try {
+    next = (await (await fetch("files/versions.json")).json())[file];
+  } catch (e) {
+    console.error(e);
+  }
+  if (!next) return "";
+  if (now === next) return `<p>You have the newest Kuiwi, <strong>${esc(next)}</strong>.</p>`;
+  return `<p>Kuiwi ${esc(now || "(an earlier version)")} → <strong>${esc(next)}</strong></p>`;
+}
+
 function start() {
   if (brand === "Kobo") return koboStart();
   const supported = demo || "showDirectoryPicker" in window;
@@ -290,12 +303,13 @@ function results() {
   [["Continue", choose, "main"]]);
 }
 
-function manage() {
+async function manage() {
   const app = APPS[kindle.settings.app]?.name || kindle.settings.app || "an app";
   const on = kindle.startup === "unkindle";
   show(3, `
     <h1>Unkindle is on this Kindle</h1>
     <p>It is set up with <strong>${esc(app)}</strong>, and ${on ? "starts with the Kindle" : "does <strong>not</strong> start with the Kindle"}.</p>
+    ${kindle.settings.app === "kuiwi" ? await versions("kuiwi", kindle.kuiwi) : ""}
     <h2>Uninstall</h2>
     <p>This removes Unkindle completely and brings back Amazon's software. Your books stay. It takes effect at the next restart.</p>
     <label class="check"><input type="checkbox" id="apps"><span>Also delete Kuiwi, Verso and KOReader</span>
@@ -532,14 +546,14 @@ async function koboPick() {
       <p>Eject it, unplug it, and let it restart. Then come back here.</p>`,
     [["Try again", koboConnect, "main"]]);
   }
-  koboReady(found);
+  await koboReady(found);
 }
 
-function koboReady(found) {
+async function koboReady(found) {
   const blocked = found.settings.stock_wifi !== "on";
   show(3, `
     <h1>${found.installed ? "Unkindle is on this Kobo" : "Your Kobo is ready"}</h1>
-    <p>${found.installed ? "You can update it, or undo everything." : "This takes a minute or two."}</p>
+    ${found.installed ? await versions("kuiwi-kobo", found.version) : "<p>This takes a minute or two.</p>"}
     <details>
       <summary>More settings</summary>
       <label class="check"><input type="checkbox" id="wifi"${blocked ? " checked" : ""}><span>Keep Kobo's own software offline</span>
