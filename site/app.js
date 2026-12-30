@@ -590,8 +590,8 @@ function koboDone() {
     </ol>
     <p>To add books later, plug it in and tap Connect, as before.</p>
     <div class="box key">
-      <h2>Want Kobo's own software for a moment?</h2>
-      <p>Press the power button <strong>seven times, quickly</strong>. Kuiwi is back at the next restart.</p>
+      <h2>Going back to Kobo's software</h2>
+      <p>Press the power button <strong>seven times quickly</strong>. To return to Kuiwi, restart the Kobo.</p>
     </div>`,
   [["Finish", start, "main"]]);
 }
