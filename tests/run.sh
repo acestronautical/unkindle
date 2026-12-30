@@ -7,7 +7,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "${tmp:?}"' EXIT
 export CALLS="$tmp/calls" FAIL_ON="" UNKINDLE_US="$tmp/us" UNKINDLE_RUN="$tmp/run"
-export UNKINDLE_PASSCODE="$tmp/passcode" UNKINDLE_SUPPLY="$tmp/supply" UNKINDLE_PROC="$tmp/proc" UNKINDLE_LOADER="$tmp/loader"
+export UNKINDLE_WARIO="$tmp/wario" UNKINDLE_PASSCODE="$tmp/passcode" UNKINDLE_SUPPLY="$tmp/supply" UNKINDLE_PROC="$tmp/proc" UNKINDLE_LOADER="$tmp/loader"
 : >"$UNKINDLE_LOADER"
 mkdir -p "$UNKINDLE_SUPPLY/charger" "$UNKINDLE_SUPPLY/battery"
 echo Battery >"$UNKINDLE_SUPPLY/battery/type"
@@ -97,6 +97,14 @@ check 'only the app group is let out' 'grep -q -- "--gid-owner 7331 -j ACCEPT" "
 check 'everything else is rejected last' \
     '[ "$(grep "^iptables -A UNKINDLE_OUT" "$CALLS" | tail -n 1)" = "iptables -A UNKINDLE_OUT -j REJECT" ]'
 
+check 'where the app can be told apart, nothing else gets out' '! grep -q "192.168" "$CALLS"'
+: >"$CALLS"
+FAIL_ON="-m owner" sh "$here/../device/firewall.sh" on >/dev/null
+check 'where it cannot, the network at home is open, and only after looking up addresses is stopped' \
+    '[ "$(line "iptables -A UNKINDLE_OUT -p tcp --dport 53 -j DROP")" -lt "$(line "iptables -A UNKINDLE_OUT -d 192.168.0.0/16 -j ACCEPT")" ] &&
+        [ "$(line "iptables -A UNKINDLE_OUT -p udp --dport 53")" -lt "$(line "iptables -A UNKINDLE_OUT -d 10.0.0.0/8 -j ACCEPT")" ]'
+check 'and everything else is still rejected last' \
+    '[ "$(grep "^iptables -A UNKINDLE_OUT" "$CALLS" | tail -n 1)" = "iptables -A UNKINDLE_OUT -j REJECT" ]'
 check 'IPv6 is not touched when the Kindle has none' '! grep -q ip6tables "$CALLS"'
 
 switches="$UNKINDLE_PROC/sys/net/ipv6/conf"
@@ -212,6 +220,12 @@ DRIVE=stuck launch
 check 'pulling the cable out brings the app back, even when volumd does not notice' \
     'grep -q "^chpst" "$CALLS" && [ "$(grep -c "^chpst" "$CALLS")" -gt 1 ] && ! grep -q "^reboot" "$CALLS"'
 cable 1
+
+echo 0 >"$UNKINDLE_WARIO"
+fresh 'exit 0'
+launch
+check 'a Voyage says where the cable really is, when the others still say it is in' '! grep -q usbConfigured "$CALLS"'
+rm -f "$UNKINDLE_WARIO"
 
 fresh 'rm -f verso; exit 0'
 rm -f "$CALLS.drive"

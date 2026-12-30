@@ -22,14 +22,28 @@ block() {
     if [ "$ipt" = iptables ]; then
         "$ipt" -A $CHAIN -p udp --sport 68 --dport 67 -j ACCEPT || return 1
     fi
-    "$ipt" -A $CHAIN -m owner --gid-owner "$GID" -j ACCEPT ||
-        echo "this Kindle cannot match by group; the app will be offline too"
+    by_group=yes
+    "$ipt" -A $CHAIN -m owner --gid-owner "$GID" -j ACCEPT 2>/dev/null || by_group=""
     # Counted by themselves, as most of what is stopped is software looking up addresses. The next rule stops these too.
-    "$ipt" -A $CHAIN -p udp --dport 53 -j REJECT 2>/dev/null
+    # Where neither works, as on Kindles from before 2016, they are dropped.
+    "$ipt" -A $CHAIN -p udp --dport 53 -j REJECT 2>/dev/null || "$ipt" -A $CHAIN -p udp --dport 53 -j DROP || return 1
+    if [ -z "$by_group" ]; then
+        echo "this Kindle cannot match by group; the app can only use the network at home"
+        [ "$ipt" = iptables ] && near
+    fi
     # Rejecting makes blocked programs fail at once instead of retrying into silence.
     "$ipt" -A $CHAIN -j REJECT || "$ipt" -A $CHAIN -j DROP || return 1
     "$ipt" -C OUTPUT -j $CHAIN 2>/dev/null && "$ipt" -D OUTPUT -j $CHAIN
     "$ipt" -I OUTPUT 1 -j $CHAIN
+}
+
+# Networks at home, for a computer or a phone that sends books. Nothing of Amazon's is there, and looking up addresses, also over
+# TCP, is stopped, so that a router cannot be asked where Amazon is.
+near() {
+    iptables -A $CHAIN -p tcp --dport 53 -j DROP || return 0
+    for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 255.255.255.255/32; do
+        iptables -A $CHAIN -d "$net" -j ACCEPT
+    done
 }
 
 unblock() {
@@ -55,7 +69,7 @@ on() {
     if has_ipv6; then
         if has_filter6; then block ip6tables; else ipv6_off; fi || return 1
     fi
-    block iptables && echo "only the app can use the network"
+    block iptables && echo "Amazon's software cannot use the network"
 }
 
 off() {

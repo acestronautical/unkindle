@@ -8,7 +8,7 @@
 # crashes in a row, bring the stock interface back.
 # Amazon's software stays blocked from the network until the next restart.
 
-# UNKINDLE_US, UNKINDLE_RUN, UNKINDLE_PASSCODE, UNKINDLE_SUPPLY and UNKINDLE_LOADER are for tests.
+# UNKINDLE_US, UNKINDLE_RUN, UNKINDLE_PASSCODE, UNKINDLE_SUPPLY, UNKINDLE_WARIO and UNKINDLE_LOADER are for tests.
 US="${UNKINDLE_US:-/mnt/us}"
 RUN="${UNKINDLE_RUN:-/var/tmp/unkindle}"
 HOME_DIR="$US/unkindle"
@@ -16,6 +16,7 @@ CONF="$HOME_DIR/unkindle.conf"
 LOG="$RUN/unkindle.log"
 PASSCODE="${UNKINDLE_PASSCODE:-/var/local/system/userpasswdenabled}"
 SUPPLY="${UNKINDLE_SUPPLY:-/sys/class/power_supply}"
+WARIO="${UNKINDLE_WARIO:-/sys/devices/system/wario_charger/wario_charger0/connected}"
 LOADER="${UNKINDLE_LOADER:-/lib/ld-linux-armhf.so.3}"
 NET_GID=7331
 export NET_GID
@@ -147,6 +148,11 @@ rescue() {
 
 # A computer cannot be told from a charger on every Kindle, so either counts.
 cable_in() {
+    # On a Voyage, the others still say 1 after the cable is gone.
+    if [ -e "$WARIO" ]; then
+        [ "$(cat "$WARIO" 2>/dev/null)" = 1 ]
+        return
+    fi
     for supply in "$SUPPLY"/*; do
         case "$(cat "$supply/type" 2>/dev/null)" in
             Mains | USB*) [ "$(cat "$supply/online" 2>/dev/null)" = 1 ] && return 0 ;;
