@@ -1,18 +1,22 @@
 /*
- * Waits until the power button has been pressed seven times within ten seconds, then exits with 0.
+ * Waits until the power button has been pressed seven times within ten seconds, or as often as its argument says (2 to 7), then
+ * exits with 0.
  * It only listens, so powerd still sees every press. Exits with 1 when there is no power button to listen to.
  */
 #include <fcntl.h>
 #include <linux/input.h>
 #include <poll.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <sys/ioctl.h>
 #include <time.h>
 #include <unistd.h>
 
 enum { PRESSES = 7, SECONDS = 10, DEVICES = 32 };
 
-int main(void) {
+int main(int argc, char **argv) {
+    int presses = argc > 1 ? atoi(argv[1]) : PRESSES;
+    if (presses < 2 || presses > PRESSES) presses = PRESSES;
     struct pollfd fds[DEVICES];
     int n = 0;
     for (int i = 0; i < DEVICES; i++) {
@@ -42,8 +46,8 @@ int main(void) {
                 struct timespec now;
                 clock_gettime(CLOCK_MONOTONIC, &now);
                 times[next] = now.tv_sec + 1;
-                next = (next + 1) % PRESSES;
-                /* The next slot now holds the press seven ago. */
+                next = (next + 1) % presses;
+                /* The next slot now holds the first of the last `presses`. */
                 if (times[next] && now.tv_sec + 1 - times[next] <= SECONDS) return 0;
             }
         }

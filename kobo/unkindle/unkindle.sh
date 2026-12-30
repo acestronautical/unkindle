@@ -72,8 +72,9 @@ killall -KILL $PROGRAMS 2>/dev/null
 rm -f /tmp/nickel-hardware-status
 log "Kobo's software is closed"
 
-# Listens to the button itself, so it works whatever the app does.
-( "$RUN/power-presses" && kill -USR1 $$ ) &
+# Listens to the button itself, so it works whatever the app does. Five are enough, as some of the seven that people are told to
+# make get lost while each one puts the Kobo to sleep or wakes it.
+( "$RUN/power-presses" 5 && kill -USR1 $$ ) &
 trap 'stock "seven presses of the power button"' USR1
 
 # A computer cannot be told from a charger, so either counts.
