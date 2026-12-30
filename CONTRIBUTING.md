@@ -33,3 +33,25 @@ the drive, leaves it alone.
 
 **Add an app** by copying `device/apps/custom.sh`, and add its download to `apps.txt`. Every push to `main` is tested, and
 publishes the setup page.
+
+## Settings, for a Kindle
+
+The setup page covers most of these. They are in `unkindle/unkindle.conf` on the Kindle's drive.
+
+| Setting | Choices |
+|---|---|
+| `app` | `kuiwi`, `verso`, `koreader`, `custom`, or any file you add to `unkindle/apps/` |
+| `strip` | `light` stops only the interface, `standard` also stops background jobs, `full` also stops what only the interface uses |
+| `keep`, `also_stop` | Exceptions, by job name. `also_stop = btfd` turns off Bluetooth |
+| `network` | `app` lets only your new software online, `off` blocks everything and turns Wi-Fi off |
+
+`unkindle/unkindle.log` and `unkindle/autostart.log` say what happened.
+
+To use [KOReader](https://github.com/koreader/koreader) or [Verso](https://github.com/ShaderCompilation/Verso) instead, choose it under
+**More settings** on the setup page. To get to the drive from those:
+
+- **Verso:** tap **Exit to connect to computer** when it asks.
+- **KOReader:** tap near the top for the menu, open its last tab, then choose Exit.
+
+To join a new Wi-Fi network with them, go back to Amazon's interface for a moment. **For Verso, set Calibre to send EPUB.** With the Kindle connected, click the arrow beside **Device**, choose **Configure this
+device**, tick **EPUB** and move it to the top.
