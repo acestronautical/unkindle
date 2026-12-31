@@ -1,5 +1,5 @@
 // A pretend Kindle in the browser's private storage, for ?demo and for tests.
-import { Drive } from "./kindle.js";
+import { Drive } from "./drive.js";
 
 // ?demo is an Oasis 3, and ?demo=older a Paperwhite 3.
 const OLDER = new URLSearchParams(location.search).get("demo") === "older";

@@ -11,6 +11,10 @@ export function crc32(bytes) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
+export function matchesFile(file, bytes) {
+  return bytes != null && bytes.length === file.size && crc32(bytes) === file.crc;
+}
+
 /** Lists the files in a zip as { path, size, crc, read() }. */
 export function readZip(buffer) {
   const view = new DataView(buffer);

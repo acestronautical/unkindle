@@ -1,6 +1,6 @@
 // Everything the setup page does to a Kobo's drive. A Kobo needs no jailbreak: it unpacks .kobo/KoboRoot.tgz when it starts.
-import { applySettings } from "./kindle.js";
-import { crc32 } from "./zip.js";
+import { applySettings } from "./drive.js";
+import { matchesFile } from "./zip.js";
 
 // By the end of .kobo/version, from FBInk's fbink_device_id.c. Only those that somebody has tried.
 const MODELS = { 388: "Kobo Libra 2" };
@@ -59,7 +59,7 @@ export async function install(drive, choice, files, progress) {
   };
   const check = async (job) => {
     const bytes = await drive.read(job.path);
-    if (!bytes || bytes.length !== job.size || crc32(bytes) !== job.crc) {
+    if (!matchesFile(job, bytes)) {
       await drive.remove(job.path);
       console.error(`${job.path} did not copy correctly`);
       throw new Error("Something did not copy correctly. Please try again.");

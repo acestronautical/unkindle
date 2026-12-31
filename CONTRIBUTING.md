@@ -8,7 +8,13 @@
 python3 -m http.server -d dist/site   # then open http://localhost:8000/?demo
 sh tests/run.sh                       # tests the Kindle's scripts, no Kindle needed
 sh tests/kobo.sh                      # the same for a Kobo
+node --test tests/install.mjs         # setup on in-memory drives (Node 22.7 or later)
 ```
+
+The setup page shares drive access and settings editing in [drive.js](site/drive.js) and archive checks in
+[zip.js](site/zip.js). Keep installation paths, startup order and recovery specific to [Kindle](site/kindle.js)
+or [Kobo](site/kobo.js). Kuiwi supplies `kuiwi/` with `kuiwi-start` and `assets/version` in each release zip.
+Install it at the drive root on Kindle or under `.adds/` on Kobo. Kuiwi owns its reading data and migrations.
 
 **Work over SSH**, from Kuiwi's settings under Developer, or with the jailbreak's USBNetLite:
 

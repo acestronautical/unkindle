@@ -1,5 +1,6 @@
+import { Drive } from "./drive.js";
 import {
-  APPS, MIN_FIRMWARE, Drive, appFile, atLeast, countBooks, inspect, install, kuiwiOn, modelName, sharesWifi, problems, uninstall, unreadable, writeCheck,
+  APPS, MIN_FIRMWARE, appFile, atLeast, countBooks, inspect, install, kuiwiOn, modelName, sharesWifi, problems, uninstall, unreadable, writeCheck,
 } from "./kindle.js";
 import * as kobo from "./kobo.js";
 import { readZip } from "./zip.js";
