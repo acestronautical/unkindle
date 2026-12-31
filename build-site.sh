@@ -18,9 +18,8 @@ if [ -n "${KUIWI_KOBO:-}" ] || grep -q '^kuiwi-kobo ' apps.txt; then
 fi
 
 grep -v '^#' apps.txt | while read -r app folder sum url; do
-    file="downloads/${url##*/}"
-    [ -f "$file" ] || { curl -fsSL -o "$file.part" "$url" && mv "$file.part" "$file"; }
-    [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" = "$sum" ] || { rm -f "$file"; echo "$app does not match its checksum" >&2; exit 1; }
+    if [ "$app" = kuiwi-kobo ] && [ -n "${KUIWI_KOBO:-}" ]; then continue; fi
+    file=$(sh ./download.sh "$app" "$sum" "$url" -sS)
     # One of ours comes first.
     [ -f "dist/site/files/$app.zip" ] || cp "$file" "dist/site/files/$app.zip"
     [ "$app" != kuiwi-kobo ] || continue

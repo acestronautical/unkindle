@@ -1,8 +1,39 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { install as installKindle } from "../site/kindle.js";
 import { install as installKobo } from "../site/kobo.js";
 import { crc32 } from "../site/zip.js";
+
+test("a stale archive is refreshed once and a bad response never replaces it", (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "app-cache-"));
+  const source = join(cwd, "app.zip");
+  t.after(() => {
+    unlinkSync(source);
+    unlinkSync(join(cwd, "downloads", "app.zip"));
+    rmdirSync(join(cwd, "downloads"));
+    rmdirSync(cwd);
+  });
+  const script = fileURLToPath(new URL("../download.sh", import.meta.url));
+  const fetch = (version) => {
+    const sum = createHash("sha256").update(version).digest("hex");
+    return execFileSync("sh", [script, "app", sum, pathToFileURL(source).href, "-sS"], { cwd, encoding: "utf8", stdio: "pipe" }).trim();
+  };
+  writeFileSync(source, "old");
+  const cached = join(cwd, fetch("old"));
+  writeFileSync(source, "new");
+  fetch("old");
+  fetch("new");
+  assert.equal(readFileSync(cached, "utf8"), "new");
+  assert.throws(() => fetch("next"), /does not match/);
+  assert.equal(readFileSync(cached, "utf8"), "new");
+  assert.deepEqual(readdirSync(join(cwd, "downloads")), ["app.zip"]);
+});
 
 function file(path, text) {
   const bytes = new TextEncoder().encode(text);

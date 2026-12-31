@@ -46,14 +46,7 @@ case "$action" in
         # shellcheck disable=SC2086
         set -- $entry
         folder=$2 sum=$3 url=$4
-        mkdir -p downloads
-        file="downloads/${url##*/}"
-        [ -f "$file" ] || { curl -fL --progress-bar -o "$file.part" "$url" && mv "$file.part" "$file"; }
-        if [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" != "$sum" ]; then
-            rm -f "$file"
-            echo "the download does not match its checksum, so it was deleted" >&2
-            exit 1
-        fi
+        file=$(sh ./download.sh "$app" "$sum" "$url" --progress-bar)
         rm -rf downloads/unpacked
         # Only the app's own folder: Unkindle starts it, so its library icons and menus are not needed.
         unzip -q "$file" "$folder/*" -d downloads/unpacked

@@ -15,6 +15,8 @@ The setup page shares drive access and settings editing in [drive.js](site/drive
 [zip.js](site/zip.js). Keep installation paths, startup order and recovery specific to [Kindle](site/kindle.js)
 or [Kobo](site/kobo.js). Kuiwi supplies `kuiwi/` with `kuiwi-start` and `assets/version` in each release zip.
 Install it at the drive root on Kindle or under `.adds/` on Kobo. Kuiwi owns its reading data and migrations.
+Both setup and SSH deployment use [download.sh](download.sh) to check cached archives against `apps.txt`.
+A stale archive is replaced only after the new download passes its checksum.
 
 **Work over SSH**, from Kuiwi's settings under Developer, or with the jailbreak's USBNetLite:
 
