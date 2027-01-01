@@ -1,33 +1,62 @@
 # Working on Unkindle
 
-## Build and test
+## Test without a reader
+
+```sh
+node --test tests/install.mjs  # in-memory drives, Node 22.7+
+sh tests/run.sh                # Kindle scripts
+sh tests/kobo.sh               # Kobo scripts
+```
+
+## Preview the setup wizard
 
 You need [Zig](https://ziglang.org/download/) 0.13, make, patch,
 curl, shasum and tar. The first build downloads a checksum-pinned archive.
 
 ```sh
-./build.sh                            # dist/unkindle, the folder that goes on the Kindle
-./build-site.sh                       # dist/site, the setup page with everything it installs
-python3 -m http.server -d dist/site   # then open http://localhost:8000/?demo
-sh tests/run.sh                       # tests the Kindle's scripts, no Kindle needed
-sh tests/kobo.sh                      # the same for a Kobo
-node --test tests/install.mjs         # setup on in-memory drives (Node 22.7 or later)
+./build.sh
+./build-site.sh
+python3 -m http.server -d dist/site
 ```
 
-The setup page shares drive access and settings editing in [drive.js](site/drive.js) and archive checks in
-[zip.js](site/zip.js). Keep installation paths, startup order and recovery specific to [Kindle](site/kindle.js)
-or [Kobo](site/kobo.js). Kuiwi supplies `kuiwi/` with `kuiwi`, `kuiwi-start` and `assets/version` in each release zip.
-Check the executable, launcher and supervisor files before disabling an existing installation. Read back the
-generated settings and startup files before reporting success. Never replace a pending Kobo firmware update.
-Install it at the drive root on Kindle or under `.adds/` on Kobo. Kuiwi owns its reading data and migrations.
-Both setup and SSH deployment use [download.sh](download.sh) to check cached archives against `apps.txt`.
-A stale archive is replaced only after the new download passes its checksum.
+Open a [virtual Kindle](http://localhost:8000/?demo) or [virtual Kobo](http://localhost:8000/?demo&kobo).
+Edit [site/](site/), not `dist/site/`. Rebuild the site to see changes. Pushes to `main` run tests and publish Pages.
+
+## Where to make a change
+
+```mermaid
+flowchart TD
+    Wizard[Setup wizard] --> Drive[Drive access and archive checks]
+    Drive --> Kindle[Kindle: drive root]
+    Drive --> Kobo[Kobo: .adds/]
+    Kindle --> Restart[Manual restart]
+    Kobo --> Eject[Eject and unplug for automatic restart]
+```
+
+| Area | Source |
+|---|---|
+| Screens and practice devices | [app.js](site/app.js), [demo.js](site/demo.js) |
+| Drive access, settings and ZIP validation | [drive.js](site/drive.js), [zip.js](site/zip.js) |
+| Install paths, startup and recovery | [Kindle](site/kindle.js) · [Kobo](site/kobo.js) |
+| Package versions and checksums | [apps.txt](apps.txt), [download.sh](download.sh) |
+
+### Installation checks
+
+- Verify the new checksum before replacing a cached archive.
+- Check `kuiwi/kuiwi`, `kuiwi/kuiwi-start`, `kuiwi/assets/version` and the supervisor files before disabling a working installation.
+- Never replace a pending Kobo firmware update.
+- Read back generated settings and startup files before reporting success. Kuiwi owns reading data and migrations.
 
 The ARMv7 builds target VFPv3 and NEON. Kindle setup and Kobo startup check
 the CPU features before relying on native helpers. Missing data is not a
 negative result. Check both firmware library ABIs separately on Kindle.
 
 ## Experimental MTP responder
+
+Disabled on both platforms. **Do not bind the experiment on the Forma 32 GB:** a controller rebind caused a kernel fault.
+
+<details>
+<summary>Build, lab tests and hardware limits</summary>
 
 `sh mtp/build.sh` builds a static ARM copy of
 [uMTP-Responder](https://github.com/viveris/uMTP-Responder/tree/c79faa212108cce4909ab28dfafe6abca82d2d1c)
@@ -45,13 +74,8 @@ run the same profile against temporary storage and simulated USB endpoints.
 Neither command binds a controller or changes a reader.
 
 The Linux suite covers sessions, file sizes, folders, Unicode names, cancellation,
-bus reset and retry. In a separate `dummy_hcd` test on SteamOS, libmtp 1.1.23
-enumerated the virtual gadget and uploaded, listed, retrieved and deleted a
-273,000-byte test file with an exact byte match. Calibre 9.21.0's Linux MTP
-driver also recognized the virtual device, uploaded a generated EPUB and
-synced metadata. A fresh Calibre process listed and downloaded the book
-(19,134 bytes, exact match), then deleted it. A third saw an empty book list.
-This passed before and after the local patch, not on a physical controller.
+bus reset and retry. Transfer tests with libmtp and Calibre passed on a virtual
+USB controller, not on a physical reader.
 
 Upstream truncates the destination at `SendObjectInfo` and can accept a
 short upload. [atomic.patch](mtp/atomic.patch) and [inbox.h](mtp/inbox.h)
@@ -75,21 +99,19 @@ in `/proc/config.gz`. Neither responder backend is available on that build.
 An empty `/proc/filesystems` match alone would not establish this on other
 readers: unloaded modules may still be available.
 
-**Do not bind this experiment on the Forma 32GB.** On firmware 4.38.23429
+On the Forma 32 GB with firmware 4.38.23429
 (kernel 4.1.15-00287-gc98fdced63d6), macOS enumerated the MTP interface but
 Calibre's libusb reported a stalled descriptor request. During a rebind with
 the cable attached and the controller suspended, the kernel faulted in
 `usb_gadget_unregister_driver`. A restart restored Kuiwi. No file transfer
 was verified. A successful cable-free startup and teardown is not sufficient.
 
+</details>
+
 ## Deploy over SSH
 
-SSH lets you run commands from your computer while testing changes on a Kindle.
-Normal installation and recovery don't require it. If you're changing startup scripts,
-check that you can connect before restarting the Kindle.
-
-Enable SSH under **Settings > Developer** in Kuiwi, or use the jailbreak's USBNetLite.
-The examples below use the Kindle's USB network address:
+For Kindle development only. Enable SSH under **Settings → Developer** in Kuiwi or use USBNetLite.
+Verify access before restarting with changed startup scripts. Replace the example USB address with yours.
 
 ```sh
 ./deploy.sh copy   root@192.168.15.244         # install or update Unkindle
@@ -105,20 +127,26 @@ Use `ssh-on` if you need access during startup, then `ssh-off` when you're done 
 While SSH over USB is active, the Kindle won't appear as a drive in the installer.
 SSH over Wi-Fi alone doesn't take over the USB connection.
 
-Both supervisors clear `drawn` before launching an app. A clean exit after Kuiwi draws its transfer screen
-is intentional even if USB sharing fails or the cable disappears. A nonzero crash still counts.
+### Testing USB handoff
+
+Both supervisors clear `drawn` before launch. After Kuiwi draws its transfer screen, a clean exit is
+intentional even if the cable disconnects. A nonzero exit still counts as a crash.
 
 ## Kobo startup and USB
 
 The setup page pairs the [Kobo scripts](kobo/) with the `kuiwi-kobo` package listed in `apps.txt`.
 To test your own build in the installer, run `KUIWI_KOBO=kuiwi-kobo.zip ./build-site.sh`.
 
-Unkindle stops Kobo's reading interface and related processes. It doesn't run a firewall.
-When returning to Kobo's interface for one session, Unkindle hides Wi-Fi drivers until the next restart
-unless `stock_wifi = on`. This covers `wifi/`, `mt66xx/` and known radio modules alongside other
-platform drivers. Check `start.log` for missing drivers or failed mounts; hiding files cannot disable an already loaded driver.
-Holding a page button at startup skips Kuiwi for one session. A file named `UNKINDLE_OFF` at the
-top of the drive disables both automatic startup and driver hiding until you remove it and restart.
+| Check | Expected behaviour |
+|---|---|
+| Hold a page button at startup | Skip Kuiwi for one session |
+| Put `UNKINDLE_OFF` at the drive root | Disable startup and driver hiding until removal and restart |
+| Return to Kobo for one session | Wi-Fi drivers stay hidden until restart unless `stock_wifi = on` |
+| Wi-Fi still works unexpectedly | Check `start.log` for missing drivers or failed mounts. Hiding files can't disable loaded drivers. Kobo has no firewall. |
+
+<details>
+<summary>USB identity and eject detection</summary>
+
 
 Kobo USB identity is resolved once before launching the app. Prefer `PRODUCT`,
 then the model UUID in `.kobo/version`. Unknown identities disable disk sharing.
@@ -130,10 +158,11 @@ kernel does not report eject, the reader waits for the cable to be unplugged
 instead of remounting a potentially active disk on a timer. See the
 [Plato USB sequence](https://github.com/baskerville/plato/blob/7da89f296e58c7426692abb6fda16431b9631e60/scripts/usb-enable.sh).
 
-**Add an app** by copying `device/apps/custom.sh`, and add its download to `apps.txt`. Every push to `main` is tested, and
-publishes the setup page.
+</details>
 
 ## Kindle settings
+
+To add a Kindle app, copy `device/apps/custom.sh` and add its download to `apps.txt`.
 
 The setup page covers most of these. They are in `unkindle/unkindle.conf` on the Kindle's drive.
 

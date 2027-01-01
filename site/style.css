@@ -18,6 +18,10 @@ aside { padding-top: 1.6rem; font-size: .9rem; }
 main { padding: clamp(1rem, 4vw, 2.5rem); outline: none; background: var(--card); border: 1px solid var(--line); border-radius: .6rem; box-shadow: 0 .4rem 1.5rem #49360e0a; overflow-wrap: anywhere; }
 h1 { margin: 0 0 1.2rem; font: 400 clamp(2rem, 4vw, 2.8rem)/1.1 Georgia, serif; letter-spacing: -.04em; }
 .guide { max-width: 45rem; margin: 2rem auto; }
+.examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin: 1.5rem 0; }
+.examples figure { margin: 0; }
+.examples img { width: 100%; display: block; }
+.examples figcaption { color: var(--soft); font-size: .88rem; margin-top: .4rem; }
 .guide h2 { font: 1.65rem Georgia, serif; border-top: 1px solid var(--line); padding-top: 1.2rem; }
 h2 { margin: 1.25rem 0 .4rem; font-size: 1.05rem; }
 p, ul, ol { margin: 0 0 .8rem; }

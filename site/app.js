@@ -101,44 +101,40 @@ function versions(file, now) {
 }
 
 function start() {
-  if (brand === "Kobo") return koboStart();
+  const isKobo = brand === "Kobo";
   const supported = demo || "showDirectoryPicker" in window;
   show(0, `
-    <h1>Set up your Kindle</h1>
+    <h1>Set up your ${brand}</h1>
     ${brandOption()}
-    <p>Kuiwi replaces Amazon’s home screen with your library. During startup, Unkindle stops Amazon’s reading app and many of the programs it runs in the background. The original software stays installed, so you can switch back.</p>
-    ${demo ? "" : `<p><a href="?demo">Practise on a virtual Kindle</a> before connecting yours.</p>`}
-    ${demo ? `<div class="box"><strong>Demo.</strong> This uses a virtual Kindle in your browser. It doesn’t write to your reader.</div>` : ""}
+    <p>When you turn on your ${brand}, Unkindle opens Kuiwi’s library instead of ${isKobo ? "Kobo’s" : "Amazon’s"} home screen.
+      The original software stays installed. <a href="guide.html#recovery" target="_blank" rel="noopener">How to switch back</a></p>
+    ${demo ? `<div class="box"><strong>Practice setup.</strong> This virtual ${brand} stays in your browser. Nothing is written to your reader.</div>`
+      : `<p><a href="?demo${isKobo ? "&amp;kobo" : ""}">Practise on a virtual ${brand}</a> or <a href="https://acestronautical.github.io/kuiwi/demo/" target="_blank" rel="noopener">try reading in Kuiwi</a>.</p>`}
     <details>
       <summary>How does it work?</summary>
-      <ol>
-        <li>The Kindle uses its original system to start up.</li>
-        <li>During startup, Unkindle stops Amazon’s reading app and many background programs, limits which apps can go online and starts your chosen reading app.</li>
-        <li>If the app crashes, Unkindle restarts it. After three crashes in quick succession, it brings back Amazon’s interface.</li>
-      </ol>
-      <p>Turn on airplane mode before restarting. Amazon’s software can still use Wi-Fi before Unkindle takes over.</p>
+      <p>Your ${brand} starts its original operating system. Unkindle stops the built-in reading software and related background programs.
+        If the replacement crashes three times in quick succession, Unkindle brings back the original home screen.</p>
+      ${isKobo ? `<p>Under <strong>More settings</strong>, you can choose whether Kobo’s own software can use Wi-Fi.</p>`
+        : `<p>Kuiwi is the default. You can choose KOReader or Verso under <strong>More settings</strong>.</p>
+           <p>Unkindle limits which apps can go online. Amazon’s software can use Wi-Fi before Unkindle starts. To stay offline during startup, turn on airplane mode before restarting.</p>`}
     </details>
     <h2>Before connecting</h2>
     <ul>
-      <li>A <strong>jailbroken</strong> Kindle. Not jailbroken yet? Follow the
-        <a href="${JAILBREAK}" target="_blank" rel="noopener">Kindle Modding guide</a> first, then come back.
-        Not sure? This page can check.</li>
-      <li>Kindle software version <strong>${MIN_FIRMWARE} or later</strong>. Setup checks this for you.</li>
-      <li>A USB cable that carries data, not only power.</li>
-      <li>When you plug it in, your Kindle needs to show up on your computer as a drive, like a USB stick.</li>
-      <li>The Kindle's <strong>passcode turned off</strong>. Only Amazon's interface can ask for it.</li>
-      <li>Back up important files before setup.</li>
+      <li>Setup has been tested on ${isKobo ? "Kobo Libra 2" : "Kindle Oasis 3 (2019) and Kindle Voyage"}.</li>
+      ${isKobo ? `<li>No jailbreak needed. Finish any pending Kobo update first.</li>
+        <li>Keep the original software on the Sage and original Elipsa. Kuiwi doesn’t support their screens.</li>`
+        : `<li>You need a <a href="${JAILBREAK}" target="_blank" rel="noopener">jailbroken Kindle</a> running firmware <strong>${MIN_FIRMWARE} or later</strong>. Setup checks both.</li>
+        <li>Turn off the <strong>passcode</strong>. Only Amazon’s interface can ask for it.</li>`}
+      <li>Back up important files. Use a USB data cable so your ${brand} appears as a writable drive.</li>
     </ul>
     ${supported ? "" : `
       <div class="box">
         <p><strong>This browser cannot write to a drive.</strong> Please open this page in <strong>Chrome</strong> or
           <strong>Edge</strong> on a computer.</p>
-        <p>Or do it by hand: unzip one of these, and copy what is inside to the top of the Kindle's drive.
-          <a href="files/by-hand-kuiwi.zip">With Kuiwi</a></p>
+        ${isKobo ? "" : `<p>For manual setup, unzip <a href="files/by-hand-kuiwi.zip">Unkindle with Kuiwi</a> and copy the contents to the top of the Kindle drive.</p>`}
       </div>`}
-    <p>Setup has been tested on the Kindle Oasis 3 and Voyage. If your Kindle doesn’t start normally, see <a href="guide.html#recovery" target="_blank" rel="noopener">how to switch back</a>.</p>
-    <label class="check"><input type="checkbox" id="agree"><span>I understand that setup is experimental and changes how my Kindle starts.</span></label>`,
-  supported ? [["Set up a Kindle", () => connect(), "main"], ["Uninstall Unkindle", () => connect(true)]] : []);
+    <label class="check"><input type="checkbox" id="agree"><span>I understand that setup is experimental and changes how my ${brand} starts.</span></label>`,
+  supported ? [[`Set up my ${brand}`, () => connect(), "main"], ["Uninstall Unkindle", () => connect(true)]] : []);
   onBrand();
   const button = $(".buttons button");
   if (!button) return;
@@ -160,26 +156,28 @@ async function pick() {
 
 /** `back`: to uninstall or change Unkindle, not to set it up. */
 function connect(back = false) {
+  const isKobo = brand === "Kobo";
+  const disk = isKobo ? "KOBOeReader" : "Kindle";
   show(1, `
-    <h1>${back ? "Uninstall Unkindle" : "Connect your Kindle"}</h1>
-    ${back ? `<p>First, connect the Kindle. Nothing is removed until you confirm on the next screen, where you can also change settings instead.</p>` : ""}
+    <h1>${back ? "Uninstall Unkindle" : `Connect your ${brand}`}</h1>
+    ${back ? `<p>Connect your ${brand} first. Nothing is removed until you confirm on the next screen.</p>` : ""}
     <ol>
-      ${back ? `<li><strong>Leave Kuiwi open</strong> for now.</li>` : ""}
-      <li>Wake the Kindle and plug it into this computer.</li>
-      ${back ? `<li><strong>Connect to the computer from your reading app.</strong> In Kuiwi, ${APPS.kuiwi.close}. In Verso, tap <strong>Exit to connect to computer</strong> when it asks, or ${APPS.verso.close}. In KOReader,
+      <li>Wake your ${brand} and plug it into this computer.${isKobo ? " Tap <strong>Connect</strong> on the Kobo." : ""}</li>
+      ${back && !isKobo ? `<li><strong>Connect from your reading app.</strong> In Kuiwi, ${APPS.kuiwi.close}. In Verso, tap <strong>Exit to connect to computer</strong> when it asks, or ${APPS.verso.close}. In KOReader,
         ${APPS.koreader.close}.</li>` : ""}
-      <li>Wait until it appears as a drive called <strong>Kindle</strong>.</li>
-      <li>Click the button, choose that drive, and allow this page to change it.</li>
+      <li>Wait for the <strong>${disk}</strong> drive to appear.</li>
+      <li>Click <strong>Choose the ${brand}</strong>, select the drive itself and allow this page to write to it.</li>
     </ol>
     <details>
       <summary>It does not appear as a drive</summary>
       <ul>
         <li>Try another cable. Many only charge.</li>
-        <li>Some Kindles show up in Calibre but not as a drive. If you can’t select the Kindle drive here, this page can’t install or remove Unkindle. Don’t select a folder copied to your computer.</li>
+        <li>Setup needs the actual drive, not a folder copied to your computer.</li>
       </ul>
       <p><a href="guide.html#usb" target="_blank" rel="noopener">More help connecting your reader</a></p>
     </details>`,
-  [["Choose the Kindle", async () => {
+  [[`Choose the ${brand}`, async () => {
+    if (isKobo) return koboPick(back);
     await pick();
     if (back && !kindle.installed) notInstalled();
   }, "main"], ["Back", start]]);
@@ -187,9 +185,10 @@ function connect(back = false) {
 
 function notInstalled() {
   show(1, `
-    <h1>Unkindle is not on this Kindle</h1>
-    <p>There is nothing to uninstall. If Amazon's home screen still does not appear, restart it by holding the power button for about 40 seconds.</p>`,
-  [["Set up this Kindle", route, "main"], ["Choose another Kindle", () => connect(true)]]);
+    <h1>Unkindle is not on this ${brand}</h1>
+    <p>There is nothing to uninstall. Eject the drive before unplugging your ${brand}.</p>
+    <p>If the original home screen doesn’t appear, see the <a href="guide.html#recovery" target="_blank" rel="noopener">recovery steps</a>.</p>`,
+  [[`Choose another ${brand}`, () => connect(true), "main"], ["Back", start]]);
 }
 
 /** Goes to wherever this Kindle has got to. */
@@ -297,10 +296,10 @@ function manage() {
   const on = kindle.startup === "unkindle";
   show(3, `
     <h1>Unkindle is on this Kindle</h1>
-    <p>It is set up with <strong>${esc(app)}</strong>, and ${on ? "starts with the Kindle" : "does <strong>not</strong> start with the Kindle"}.</p>
+    <p>Selected app: <strong>${esc(app)}</strong>. Automatic startup is <strong>${on ? "on" : "off"}</strong>.</p>
     ${kindle.settings.app === "kuiwi" ? versions("kuiwi", kindle.kuiwi) : ""}
     <label class="check"><input type="checkbox" id="apps"><span>When uninstalling, delete Kuiwi, Verso and KOReader too</span>
-      <small>With their highlights, notes and reading positions. Your books stay either way.</small></label>`,
+      <small>This also deletes your highlights, notes and reading positions. Your books stay either way.</small></label>`,
   [["Change or update", () => {
     const s = kindle.settings;
     if (APPS[s.app]) choice.app = s.app;
@@ -319,7 +318,7 @@ function removed() {
     <h1>Unkindle is uninstalled</h1>
     <p>Restart the Kindle to finish.</p>
     <ol>${restartSteps.replace(PLUGGED_IN, "")}<li>The Kindle starts with Amazon's software, as it did before Unkindle.</li></ol>`,
-  [["Start again", start]]);
+  [["Finish", start, "main"]]);
 }
 
 const radio = (name, value, title, note) => `
@@ -482,45 +481,7 @@ ${lines}
 
 // ---- Kobo ----
 
-function koboStart() {
-  const supported = demo || "showDirectoryPicker" in window;
-  show(0, `
-    <h1>Set up your Kobo</h1>
-    ${brandOption()}
-    <p>Kuiwi replaces Kobo’s home screen with your library. During startup, Unkindle stops Kobo’s reading app and the programs it runs in the background. The original software stays installed, so you can switch back. No jailbreak needed.</p>
-    ${demo ? "" : `<p><a href="?demo&kobo">Practise on a virtual Kobo</a> before connecting yours.</p>`}
-    ${demo ? `<div class="box"><strong>Demo.</strong> This uses a virtual Kobo in your browser. It doesn’t write to your reader.</div>` : ""}
-    <h2>Before connecting</h2>
-    <ul>
-      <li>Setup has been tested on the <strong>Kobo Libra 2</strong>.</li>
-      <li>Use a cable that transfers files, not just power. After you tap <strong>Connect</strong>, look for a drive called <strong>KOBOeReader</strong> on your computer.</li>
-      <li>Keep the original software on the Sage and first Elipsa. Kuiwi doesn’t work with their screens.</li>
-      <li>Back up important files before setup.</li>
-    </ul>
-    ${supported ? "" : `<div class="box"><p><strong>This browser cannot write to a drive.</strong> Please open this page in
-      <strong>Chrome</strong> or <strong>Edge</strong> on a computer.</p></div>`}
-    <p>If your Kobo doesn’t start normally, see <a href="guide.html#recovery" target="_blank" rel="noopener">how to switch back</a>.</p>
-    <label class="check"><input type="checkbox" id="agree"><span>I understand that setup is experimental and changes how my Kobo starts.</span></label>`,
-  supported ? [["Set up my Kobo", koboConnect, "main"], ["Undo it", koboConnect]] : []);
-  onBrand();
-  if (!supported) return;
-  const button = $(".buttons button");
-  button.disabled = true;
-  $("#agree").onchange = (e) => (button.disabled = !e.target.checked);
-}
-
-function koboConnect() {
-  show(1, `
-    <h1>Connect your Kobo</h1>
-    <ol>
-      <li>Plug the Kobo into this computer, and tap <strong>Connect</strong> on it.</li>
-      <li>Click the button below, and choose <strong>KOBOeReader</strong>.</li>
-      <li>Allow this page to change it.</li>
-    </ol>`,
-  [["Choose the Kobo", koboPick, "main"], ["Back", start]]);
-}
-
-async function koboPick() {
+async function koboPick(back) {
   const root = demo ? await demoKobo() : await window.showDirectoryPicker({ id: "kobo", mode: "readwrite" });
   const picked = new Drive(root);
   const found = await kobo.inspect(picked);
@@ -532,15 +493,16 @@ async function koboPick() {
     return show(2, `
       <h1>Your Kobo has an update to finish</h1>
       <p>Eject it, unplug it, and let it restart. Then come back here.</p>`,
-    [["Try again", koboConnect, "main"]]);
+    [["Try again", () => connect(back), "main"]]);
   }
+  if (back && !found.installed) return notInstalled();
   koboReady(found);
 }
 
 function koboReady(found) {
   const blocked = found.settings.stock_wifi !== "on";
   const news = found.installed ? versions("kuiwi-kobo", found.version) : "<p>This takes a minute or two.</p>";
-  const button = !found.installed ? "Install" : news.includes("newest") ? "Install again" : "Update";
+  const button = !found.installed ? "Install" : newest["kuiwi-kobo"] && found.version === newest["kuiwi-kobo"] ? "Install again" : "Update";
   show(3, `
     <h1>${found.installed ? "Unkindle is on this Kobo" : "Your Kobo is ready"}</h1>
     ${news}
@@ -553,16 +515,16 @@ function koboReady(found) {
       <summary>More settings</summary>
       <label class="check"><input type="checkbox" id="wifi"${blocked ? " checked" : ""}><span>Keep Kobo's own software offline</span>
         <small>Untick this if you still want to buy or borrow books from Kobo now and then.</small></label>
-      ${found.installed ? `<label class="check"><input type="checkbox" id="apps"><span>When undoing, delete Kuiwi too</span>
-        <small>With its highlights, notes and reading positions.</small></label>` : ""}
-    </details>`,
+    </details>
+    ${found.installed ? `<label class="check"><input type="checkbox" id="apps"><span>When uninstalling, delete Kuiwi too</span>
+      <small>This also deletes your highlights, notes and reading positions.</small></label>` : ""}`,
   [[button, () => koboCopy({ stock_wifi: $("#wifi").checked ? "off" : "on" }), "main"],
-    ...(found.installed ? [["Undo it", async () => {
+    ...(found.installed ? [["Uninstall Unkindle", async () => {
       await kobo.uninstall(drive, { apps: $("#apps").checked });
       show(5, `
-        <h1>Undone</h1>
-        <p>Eject the Kobo, unplug it, and restart it. It is then as it was before.</p>`, [["Finish", start]]);
-    }]] : [["Back", koboConnect]])]);
+        <h1>Unkindle is uninstalled</h1>
+        <p>Eject the drive, unplug your Kobo and restart it to return to Kobo’s home screen.</p>`, [["Finish", start]]);
+    }]] : [["Back", () => connect()]])]);
 }
 
 async function koboCopy(settings) {
@@ -583,7 +545,7 @@ async function koboCopy(settings) {
   } catch (e) {
     console.error(e);
     show(4, `<h1>It did not finish</h1><p>Your Kobo still works as before.</p>`,
-      [["Try again", koboConnect, "main"]]);
+      [["Try again", () => connect(), "main"]]);
     fail(e);
   } finally {
     removeEventListener("beforeunload", stay);
@@ -597,12 +559,14 @@ function koboDone() {
       <li><strong>Eject</strong> the Kobo on your computer, and unplug it.</li>
       <li>Wait. It restarts by itself, and then opens Kuiwi.</li>
     </ol>
-    <p>To add books later, plug it in and tap Connect, as before.</p>
     <div class="box key">
-      <h2>Going back to Kobo's software</h2>
-      <p>Press the power button <strong>seven times quickly</strong>. To return to Kuiwi, restart the Kobo.</p>
+      <h2>Return to Kobo’s home screen</h2>
+      <p>While Unkindle is running, press the power button <strong>seven times quickly</strong> and wait a minute or two.
+        Kuiwi returns at the next restart. If the screen stays frozen, follow the <a href="guide.html#recovery" target="_blank" rel="noopener">recovery steps</a>.</p>
       <p>On a Kobo with page buttons, you can also hold one while it starts to stay in Kobo's software.</p>
-    </div>`,
+    </div>
+    <p>To <a href="https://acestronautical.github.io/kuiwi/guide/#books" target="_blank" rel="noopener">add books</a>, plug in your Kobo and tap <strong>Connect</strong>. To remove Unkindle, come back here and choose <strong>Uninstall Unkindle</strong>.</p>
+    <p><a href="${REPO}/discussions/new?category=device-reports" target="_blank" rel="noopener">Tell us how it went</a> with your model and software version.</p>`,
   [["Finish", start, "main"]]);
 }
 
