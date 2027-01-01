@@ -2,8 +2,9 @@
 
 # Unkindle
 
-Unkindle installs [Kuiwi](https://acestronautical.github.io/kuiwi/) on a Kindle or Kobo and starts it in place
-of the usual home screen. The original software stays installed, so you can switch back.
+Unkindle installs [Kuiwi](https://acestronautical.github.io/kuiwi/) on your Kindle or Kobo so your library
+becomes your home screen. During startup, Unkindle stops the built-in reading app and many of the programs
+it runs in the background. The original software stays installed, so you can switch back.
 
 <p align="center"><img src="https://raw.githubusercontent.com/acestronautical/kuiwi/main/docs/oasis-library.jpg" width="40%" alt="Kuiwi running on a Kindle Oasis"></p>
 
@@ -18,10 +19,11 @@ see [how to switch back](#if-something-goes-wrong).
 
 ## Can I install it?
 
-Your computer must see the reader as a writable USB drive. If it only appears as a portable device (MTP),
-Unkindle can't use it, even if Calibre can. Don't select a local copy of the reader's folders.
+Plug in your reader and check that it shows up as a drive you can copy files to, like a USB stick.
+Some readers appear in Calibre but not as a drive you can select in the browser. Setup won't work
+with those readers. Don't select a folder copied to your computer.
 
-Kindles need a [jailbreak](https://kindlemodding.org/jailbreaking/), firmware 5.12.2.2 or later and the passcode
+Kindles need a [jailbreak](https://kindlemodding.org/jailbreaking/), software version 5.12.2.2 or later and the passcode
 turned off. Kobos don't need a jailbreak.
 
 | Reader | Status |
@@ -29,14 +31,14 @@ turned off. Kobos don't need a jailbreak.
 | Kindle Oasis 3, Kindle Voyage, Kobo Libra 2 | Tested with published setup |
 | Kobo Forma 32 GB | Development build tested; not verified with the published package |
 | Kindle Oasis 2, Paperwhite 3 and 4 | Not yet tested |
-| Kobo Sage, original Kobo Elipsa | Display controller not supported by Kuiwi |
+| Kobo Sage, original Kobo Elipsa | Kuiwi doesn't work with these screens |
 | Other models | See the [hardware inventory](https://github.com/acestronautical/kuiwi/blob/main/docs/hardware.md) for model-specific limitations |
 
-If you try it, [share a device report](https://github.com/acestronautical/unkindle/discussions/new?category=device-reports) with your model, firmware and what worked or failed.
+If you try it, [share a device report](https://github.com/acestronautical/unkindle/discussions/new?category=device-reports) with your model, software version and what worked or failed.
 
 ## If something goes wrong
 
-- **Switch back for one session:** press the power button seven times quickly and wait a minute or two.
+- **Switch back for one session:** while Unkindle is running, press the power button seven times quickly and wait a minute or two.
   On a Kobo with page buttons, you can also hold one while starting the reader.
 - **If the screen stays frozen:** eject the drive if it's mounted, unplug the reader and hold power for about 40 seconds.
 - **Disable automatic startup:** create an empty file called `UNKINDLE_OFF` at the top of the reader's drive,
@@ -46,10 +48,9 @@ If you try it, [share a device report](https://github.com/acestronautical/unkind
 
 ## What happens at startup
 
-Your reader boots its original operating system. Once the hardware is ready, Unkindle stops the built-in
-reading interface and many of its background services, then starts Kuiwi in its place. The original kernel
-and hardware drivers stay in use. Unkindle restarts Kuiwi if it closes unexpectedly. If it crashes three
-times in quick succession, Unkindle brings back the original interface.
+Your reader still uses its original operating system to start up and control the hardware.
+Unkindle changes which reading app runs on that system. If Kuiwi closes unexpectedly, Unkindle
+restarts it. After three crashes in quick succession, it brings back the original home screen.
 
 On Kindle, Unkindle also uses a firewall to restrict network access. Amazon’s software can still use Wi-Fi
 before Unkindle takes over. To keep the Kindle offline during startup, turn on airplane mode before restarting.

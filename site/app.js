@@ -106,14 +106,14 @@ function start() {
   show(0, `
     <h1>Set up your Kindle</h1>
     ${brandOption()}
-    <p>Unkindle starts Kuiwi instead of Amazon’s home screen. The original software stays installed.</p>
+    <p>Kuiwi replaces Amazon’s home screen with your library. During startup, Unkindle stops Amazon’s reading app and many of the programs it runs in the background. The original software stays installed, so you can switch back.</p>
     ${demo ? "" : `<p><a href="?demo">Practise on a virtual Kindle</a> before connecting yours.</p>`}
     ${demo ? `<div class="box"><strong>Demo.</strong> This uses a virtual Kindle in your browser. It doesn’t write to your reader.</div>` : ""}
     <details>
       <summary>How does it work?</summary>
       <ol>
-        <li>The Kindle starts normally and loads Amazon’s interface.</li>
-        <li>Unkindle closes Amazon’s home screen, stops many of the programs running in the background and limits which apps can go online. Then it opens your reading app.</li>
+        <li>The Kindle uses its original system to start up.</li>
+        <li>During startup, Unkindle stops Amazon’s reading app and many background programs, limits which apps can go online and starts your chosen reading app.</li>
         <li>If the app crashes, Unkindle restarts it. After three crashes in quick succession, it brings back Amazon’s interface.</li>
       </ol>
       <p>Turn on airplane mode before restarting. Amazon’s software can still use Wi-Fi before Unkindle takes over.</p>
@@ -487,7 +487,7 @@ function koboStart() {
   show(0, `
     <h1>Set up your Kobo</h1>
     ${brandOption()}
-    <p>Start with Kuiwi instead of Kobo’s home screen. No jailbreak needed. The original software stays on your reader.</p>
+    <p>Kuiwi replaces Kobo’s home screen with your library. During startup, Unkindle stops Kobo’s reading app and the programs it runs in the background. The original software stays installed, so you can switch back. No jailbreak needed.</p>
     ${demo ? "" : `<p><a href="?demo&kobo">Practise on a virtual Kobo</a> before connecting yours.</p>`}
     ${demo ? `<div class="box"><strong>Demo.</strong> This uses a virtual Kobo in your browser. It doesn’t write to your reader.</div>` : ""}
     <h2>Before connecting</h2>
