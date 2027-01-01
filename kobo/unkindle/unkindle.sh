@@ -132,7 +132,7 @@ start_storage() {
                 loaded_arc=yes
                 sleep 2
             fi
-            load "$storage" "file=$DRIVE" stall=1 removable=1 vendor=0x2237 "product=$product" vendor_id=Kobo \
+            load "$storage" "file=$DRIVE" stall=1 removable=1 vendor=0x2237 "product=$product" "vendor_id=$maker" \
                 "product_id=eReader-${firmware:-4.38.0}" "SN=${serial:-N000000000000}"
             return
         fi
@@ -140,7 +140,7 @@ start_storage() {
         load "$gadgets/libcomposite.ko"
         load "$gadgets/usb_f_mass_storage.ko"
     fi
-    load "$storage" "file=$DRIVE" stall=0 removable=1 idVendor=0x2237 "idProduct=$product" iManufacturer=Kobo \
+    load "$storage" "file=$DRIVE" stall=0 removable=1 idVendor=0x2237 "idProduct=$product" "iManufacturer=$maker" \
         "iProduct=eReader-${firmware:-4.38.0}" "iSerialNumber=${serial:-N000000000000}"
 }
 
@@ -172,6 +172,7 @@ uses_mtp() {
 
 # Calibre's Kobo IDs. Prefer the firmware product; some starts only have .kobo/version.
 usb_product() {
+    maker=Kobo
     case "$1" in
         trilogy|310|320) product=0x4163 ;;
         kraken|330) product=0x4173 ;;
@@ -196,6 +197,9 @@ usb_product() {
         monza|monzaKobo|390) product=0x4237 ;;
         spaColour|spaKoboColour|393) product=0x4238 ;;
         spaBW|spaKoboBW|spaBWTPV|391|395) product=0x4239 ;;
+        monzaTolino|690) product=0x5237; maker=Tolino ;;
+        spaTolinoColour|693) product=0x5238; maker=Tolino ;;
+        spaTolinoBW|691) product=0x5239; maker=Tolino ;;
         *) return 1 ;;
     esac
 }

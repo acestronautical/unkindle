@@ -13,6 +13,16 @@ export class Drive {
     return dir;
   }
 
+  async hasFolder(name) {
+    try {
+      await this.folder([name]);
+      return true;
+    } catch (e) {
+      if (isMissing(e)) return false;
+      throw e;
+    }
+  }
+
   async read(path) {
     const parts = path.split("/");
     const name = parts.pop();

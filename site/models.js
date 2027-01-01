@@ -1,6 +1,8 @@
 // Kindle model numbers, from FBInk's fbink_device_id.c (GPL-3.0-or-later, https://github.com/NiLuJe/FBInk).
 export const MODELS = {
   // Until 2015 these were two hexadecimal digits.
+  "Touch": [0x0f, 0x11, 0x10, 0x12],
+  "Paperwhite 1": [0x24, 0x1b, 0x1c, 0x1d, 0x1f, 0x20],
   "Paperwhite 2": [0xd4, 0x5a, 0xd5, 0xd6, 0xd7, 0xd8, 0xf2, 0x17, 0x60, 0xf4, 0xf9, 0x62, 0x61, 0x5f],
   "Basic 1": [0xc6, 0xdd],
   "Voyage": [0x13, 0x54, 0x2a, 0x4f, 0x52, 0x53],
@@ -21,4 +23,17 @@ export const MODELS = {
   "Scribe 3": [0x10a4, 0x11e8, 0x11ea, 0x12ee, 0x12f0, 0x12f4],
   "Scribe Colorsoft": [0x10d7, 0x11e9, 0x11eb, 0x12ef, 0x12f1, 0x13bf],
   "Colorsoft 2": [0x1726, 0x1727, 0x1728, 0x1729, 0x172a, 0x172b, 0x18b9, 0x18ba, 0x18bb],
+};
+
+// Short codes from KindleTool (40279304). These are not verified FBInk profiles.
+// Keep the strings: the upstream numeric entries for 65P and 65Q collide.
+export const PROVISIONAL = {
+  "Basic 6": ["56U", "56V", "6HN", "6HP"],
+  "Basic 6 Aluminum": ["56S", "56T", "5W5", "5W6", "6HQ", "6HR"],
+  "Paperwhite 7": ["5R0", "5R1", "5R2", "5R3", "5R4", "5R5", "65N", "65P", "65Q"],
+};
+
+export const FIVE_WAY = {
+  "3 (Keyboard)": ["06", "08", "0A"],
+  "4 (non-touch)": ["0E", "23"],
 };

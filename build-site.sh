@@ -45,6 +45,8 @@ for name in ("kuiwi", "kuiwi-kobo"):
     if not path.exists():
         continue
     with zipfile.ZipFile(path) as zip:
+        if name == "kuiwi-kobo" and "kuiwi/assets/sunxi" in zip.namelist():
+            found["sunxi"] = zip.read("kuiwi/assets/sunxi").decode().strip()
         if "kuiwi/assets/version" in zip.namelist():
             found[name] = zip.read("kuiwi/assets/version").decode().strip()
         elif at := re.search(rf"^{name} .*/download/v([^/]+)/", apps, re.M):

@@ -16,14 +16,19 @@ export async function demoKindle() {
   return root;
 }
 
-/** ?demo&kobo is a Libra 2. */
+/** Keep each practice model on its own virtual drive. */
 export async function demoKobo() {
-  const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("KOBOeReader", { create: true });
+  const model = new URLSearchParams(location.search).get("demo");
+  const id = model === "sage" ? 383 : model === "elipsa" ? 387 : model === "elipsa2e" ? 389 : 388;
+  const name = id === 388 ? "KOBOeReader" : `KOBOeReader-${id}`;
+  const root = await (await navigator.storage.getDirectory()).getDirectoryHandle(name, { create: true });
   const drive = new Drive(root);
   if (!(await drive.exists(".kobo"))) {
-    await drive.write(".kobo/version", "N000000000000,4.1.15,4.38.23852,4.1.15,4.1.15,00000000-0000-0000-0000-000000000388");
+    await drive.write(".kobo/version", `N000000000000,4.1.15,4.38.23852,4.1.15,4.1.15,00000000-0000-0000-0000-000000000${id}`);
     await drive.write("My book.epub", "not really a book");
   }
+  // A real Kobo consumes the update on restart, before the next USB connection.
+  await drive.remove(".kobo/KoboRoot.tgz");
   return root;
 }
 

@@ -20,6 +20,8 @@ python3 -m http.server -d dist/site
 ```
 
 Open a [virtual Kindle](http://localhost:8000/?demo) or [virtual Kobo](http://localhost:8000/?demo&kobo).
+Try `?demo=sage&kobo`, `?demo=elipsa&kobo` and `?demo=elipsa2e&kobo` to compare the screen warnings.
+Each model has its own browser storage. Reconnecting simulates a restart so you can practise updates and removal.
 Edit [site/](site/), not `dist/site/`. Rebuild the site to see changes. Pushes to `main` run tests and publish Pages.
 
 ## Where to make a change
@@ -136,6 +138,10 @@ intentional even if the cable disconnects. A nonzero exit still counts as a cras
 
 The setup page pairs the [Kobo scripts](kobo/) with the `kuiwi-kobo` package listed in `apps.txt`.
 To test your own build in the installer, run `KUIWI_KOBO=kuiwi-kobo.zip ./build-site.sh`.
+The wizard detects experimental Sage and original Elipsa support from `kuiwi/assets/sunxi`
+in the Kobo ZIP, not the version number. Setup checks the downloaded ZIP again before writing.
+Without the marker, installation and updates are unavailable on those two models, but uninstall still works.
+On hardware, check the first screen, touch alignment, page refresh and switching back to Kobo's software.
 
 | Check | Expected behaviour |
 |---|---|

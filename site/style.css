@@ -47,7 +47,9 @@ kbd, code { padding: .05rem .3rem; border: 1px solid var(--line); border-radius:
 .choices small, .check small { grid-column: 2; color: var(--soft); font-size: .92rem; }
 .check { margin-bottom: .6rem; }
 input[type=radio], input[type=checkbox] { width: 1.15rem; height: 1.15rem; margin: .2rem 0 0; accent-color: var(--ink); }
-input[type=text] { width: 100%; padding: .55rem .7rem; border: 1px solid var(--soft); border-radius: .5rem; font: inherit; }
+input[type=text], input[type=search] { width: 100%; padding: .55rem .7rem; border: 1px solid var(--soft); border-radius: .5rem; font: inherit; }
+#readers { max-height: 15rem; overflow-y: auto; padding: 0; list-style: none; }
+#readers li { padding: .4rem 0; border-bottom: 1px solid var(--line); }
 .field { display: block; margin-bottom: .8rem; }
 details { margin: 1rem 0; }
 summary { cursor: pointer; font-weight: 600; }

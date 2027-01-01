@@ -1,12 +1,12 @@
 // Everything the setup page does to a Kindle's drive.
 import { applySettings, writeVerified } from "./drive.js";
-import { MODELS } from "./models.js";
+import { FIVE_WAY, MODELS, PROVISIONAL } from "./models.js";
 import { matchesFile, requireFiles, requireKuiwi } from "./zip.js";
 
 // Its libraries changed type here, so apps that use them need another build before it.
 const NEW_LIBRARIES = "5.16.3";
 // Someone has read on these with it.
-const KUIWI_WORKS = ["Voyage", "Oasis 3"];
+export const KUIWI_WORKS = ["Voyage", "Oasis 3"];
 // These are close to them.
 const KUIWI_SHOULD = ["Paperwhite 3", "Paperwhite 4", "Oasis 2"];
 /** How sure it is that Kuiwi works on this model: "works", "should" or "may". */
@@ -36,6 +36,11 @@ export function atLeast(version, minimum) {
 
 /** The model for the three characters check.sh reports, such as 0WL. */
 export function modelName(code) {
+  if (!/^(?:[0-9A-F]{2}|[0-9A-HJ-NP-X]{3})$/.test(code)) return null;
+  const tentative = Object.entries(PROVISIONAL).find(([, codes]) => codes.includes(code));
+  if (tentative) return `Kindle ${tentative[0]} (provisional: ${code})`;
+  const legacy = Object.entries(FIVE_WAY).find(([, codes]) => codes.includes(code));
+  if (legacy) return `Kindle ${legacy[0]}`;
   const digits = "0123456789ABCDEFGHJKLMNPQRSTUVWX";
   let id = 0;
   for (const c of code || "") {
@@ -55,19 +60,32 @@ function parsePairs(text) {
   );
 }
 
+export async function isKindle(drive) {
+  return await drive.hasFolder("documents") && await drive.hasFolder("system");
+}
+
+export async function identity(drive) {
+  const version = (await drive.text("system/version.txt"))?.match(/\bKindle (\d+(?:\.\d+)+)\b/)?.[1];
+  const note = parsePairs(await drive.text(CHECK_FILE));
+  const check = note.unkindle_check === "1" && note.done === "yes" ? note : null;
+  const installed = await drive.exists("unkindle/unkindle.sh");
+  return {
+    firmware: version || check?.firmware || null,
+    check, installed,
+    uncertain: !version && !check && !installed && !(await drive.text("emergency.sh"))?.includes("Checks a Kindle for Unkindle"),
+  };
+}
+
 /** What is on the drive, or null when it is not a Kindle's. */
 export async function inspect(drive) {
-  if (!(await drive.exists("documents")) || !(await drive.exists("system"))) return null;
+  if (!(await isKindle(drive))) return null;
   const startup = await drive.text("emergency.sh");
-  const check = parsePairs(await drive.text(CHECK_FILE));
   return {
-    firmware: ((await drive.text("system/version.txt")) || "").match(/Kindle ([\d.]+)/)?.[1] || check.firmware || null,
+    ...await identity(drive),
     startup: !startup ? "none"
       : startup.includes("Starts Unkindle") ? "unkindle"
       : startup.includes("Checks a Kindle for Unkindle") ? "check"
       : "other",
-    check: check.done === "yes" ? check : null,
-    installed: await drive.exists("unkindle/unkindle.sh"),
     kuiwi: (await drive.text("kuiwi/assets/version"))?.trim() || null,
     settings: parsePairs(await drive.text("unkindle/unkindle.conf")),
   };
@@ -106,6 +124,9 @@ export function unreadable(counts, app) {
 /** Reasons this Kindle cannot run Unkindle, in words for its owner. */
 export function problems(check) {
   const found = [];
+  if (Object.values(FIVE_WAY).some((codes) => codes.includes(check.model))) {
+    found.push("Five-way navigation is in development. This installer doesn’t support startup or recovery on this Kindle.");
+  }
   if (check.mtp === "yes") found.push("This Kindle connects as a portable device instead of a USB drive. Setup needs a drive to install Unkindle or switch back.");
   if (check.neon === "no") found.push("This Kindle’s processor is missing a feature needed to run this version of Unkindle.");
   if (check.chpst !== "yes" || check.interface_job !== "yes") found.push("This Kindle's system is laid out differently from the ones Unkindle knows.");

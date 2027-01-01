@@ -1,4 +1,6 @@
 import { Drive } from "./drive.js";
+import { detect } from "./reader.js";
+import { searchModels } from "./compatibility.js";
 import {
   APPS, appFile, atLeast, countBooks, inspect, install, kuiwiOn, modelName, sharesWifi, problems, uninstall, unreadable, writeCheck,
 } from "./kindle.js";
@@ -13,7 +15,8 @@ const offerKobo = "kuiwi-kobo" in newest;
 let brand = offerKobo && new URLSearchParams(location.search).has("kobo") ? "Kobo" : "Kindle";
 const REPO = "https://github.com/acestronautical/unkindle";
 const JAILBREAK = "https://kindlemodding.org/jailbreaking/";
-const STEPS = ["Start", "Connect", "Check", "Choose", "Install", "First start"];
+const STEPS = [demo ? "Start" : "Connect", demo ? "Connect" : "Review", "Check", "Choose", "Install", "First start"];
+const TOLINO_STEPS = ["Connect", "Check"];
 const $ = (selector) => document.querySelector(selector);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -25,9 +28,9 @@ const choice = {
 };
 
 /** Shows a screen. `buttons` are [label, action, style]; an action that throws has its message shown. */
-function show(step, html, buttons = []) {
-  $("#position").textContent = `${demo ? "Practice · " : ""}${brand} · ${step + 1} of ${STEPS.length}`;
-  $("#steps").innerHTML = STEPS.map((name, i) =>
+function show(step, html, buttons = [], steps = STEPS) {
+  $("#position").textContent = `${demo ? "Practice · " : ""}${steps === TOLINO_STEPS ? "Tolino" : brand} · ${step + 1} of ${steps.length}`;
+  $("#steps").innerHTML = steps.map((name, i) =>
     `<li class="${i < step ? "done" : ""}"${i === step ? ' aria-current="step"' : ""}><span>${i + 1}</span>${name}</li>`).join("");
   $("#screen").innerHTML = `${html}<p class="error" role="alert" hidden></p><div class="buttons"></div>`;
   for (const [label, action, style] of buttons) {
@@ -57,7 +60,7 @@ function fail(e) {
   const gone = ["NotFoundError", "InvalidStateError", "NotReadableError"].includes(e.name);
   $(".error").textContent = gone
     ? `The ${brand}'s drive is not there. Plug it in, wait for the drive to appear, and try again.`
-    : e.name === "NotAllowedError" ? `The browser was not given permission to change the ${brand}'s drive. Please try again and allow it.`
+    : e.name === "NotAllowedError" ? `The browser was not given access to the ${brand}'s drive. Please try again and allow it.`
     : e.name === "QuotaExceededError" ? `There is not enough free space on the ${brand}. Remove a few books and try again.`
     : e.message;
   $(".error").hidden = false;
@@ -78,20 +81,6 @@ async function download(name) {
   }
 }
 
-/** Which kind of e-reader, on the first page of each. */
-const brandOption = () => !offerKobo ? "" : `
-  <fieldset class="choices side"><legend>Your e-reader</legend>
-    ${["Kindle", "Kobo"].map((name) => `<label><input type="radio" name="brand" value="${name}"${name === brand ? " checked" : ""}><span>${name}</span></label>`).join("")}
-  </fieldset>`;
-
-function onBrand() {
-  document.querySelectorAll("[name=brand]").forEach((option) => (option.onchange = () => {
-    brand = option.value;
-    start();
-    $("[name=brand]:checked").focus();
-  }));
-}
-
 /** What an update to Kuiwi changes, in words. `now` is nothing for versions that did not say. */
 function versions(file, now) {
   const next = newest[file];
@@ -101,15 +90,80 @@ function versions(file, now) {
 }
 
 function start() {
-  const isKobo = brand === "Kobo";
-  const supported = demo || "showDirectoryPicker" in window;
+  drive = kindle = null;
+  if (demo) return review();
+  brand = "reader";
+  const supported = "showDirectoryPicker" in window;
   show(0, `
+    <h1>Connect your reader</h1>
+    <p>Unkindle opens Kuiwi’s library instead of the usual home screen. The original software stays installed.</p>
+    <p>Plug in your reader with a USB data cable. On Kobo, tap <strong>Connect</strong>.</p>
+    <p>Choose the <strong>Kindle</strong> or <strong>KOBOeReader</strong> drive itself, not a folder inside it.
+      Unkindle will recognize your reader without changing anything.</p>
+    ${supported ? "" : `<div class="box">Open this page in Chrome or Edge on a computer to choose a drive.
+      <a href="files/by-hand-kuiwi.zip">Download Unkindle with Kuiwi for manual Kindle setup</a>.</div>`}
+    <details>
+      <summary>Check compatibility before connecting</summary>
+      <label for="models">Search by model, generation, short model code or codename</label>
+      <input type="search" id="models" placeholder="Try Paperwhite 5, 0WL, Libra 2 or cadmus" autocomplete="off">
+      <p class="soft">Don’t enter a serial number. Search stays in this browser and doesn’t select a drive.</p>
+      <p id="matches" role="status"></p>
+      <ul id="readers" tabindex="0" aria-label="Matching readers"></ul>
+      <p>Setup needs a writable USB drive. Kindles also need a <a href="${JAILBREAK}" target="_blank" rel="noopener">jailbreak</a>.
+        <a href="guide.html" target="_blank" rel="noopener">Requirements and recovery</a></p>
+    </details>
+    <details><summary>Updating or uninstalling?</summary>
+      <p>Choose the drive first, then select setup or removal. In Kuiwi, ${APPS.kuiwi.close}. In Verso, ${APPS.verso.close}. In KOReader, ${APPS.koreader.close}.</p>
+    </details>
+    <p><a href="guide.html#usb" target="_blank" rel="noopener">Can’t find the drive?</a></p>
+    <p>Practise with a <a href="?demo">virtual Kindle</a>${offerKobo ? ` or <a href="?demo&amp;kobo">virtual Kobo</a>` : ""}, or
+      <a href="https://acestronautical.github.io/kuiwi/demo/" target="_blank" rel="noopener">try reading in Kuiwi</a>.</p>`,
+  supported ? [["Choose your reader", async () => {
+    const picked = new Drive(await window.showDirectoryPicker({ id: "reader", mode: "read" }));
+    const detected = await detect(picked);
+    if (detected.brand === "Tolino") return koboPick(false, true, picked);
+    if (detected.brand === "Kobo" && !offerKobo) throw new Error("Kobo setup is unavailable in this build. Nothing was changed.");
+    brand = detected.brand;
+    review(picked, detected);
+  }, "main"]] : []);
+  const search = $("#models");
+  function updateMatches() {
+    const results = searchModels(search.value, newest);
+    $("#matches").textContent = results.length ? `${results.length} matching ${results.length === 1 ? "reader" : "readers"}` :
+      "No match. Unlisted touchscreen Kindles and Kobos are welcome. Choose your drive to run the checks.";
+    $("#readers").innerHTML = results.map(({ name, status }) => `<li><strong>${esc(name)}</strong> — ${esc(status)}</li>`).join("");
+    $("#readers").hidden = !results.length;
+    $("#readers").scrollTop = 0;
+  }
+  search.oninput = updateMatches;
+  updateMatches();
+}
+
+function review(picked, detected) {
+  const isKobo = brand === "Kobo";
+  async function proceed(back = false) {
+    if (demo) return connect(back);
+    if (await picked.root.requestPermission({ mode: "readwrite" }) !== "granted") {
+      throw new Error("Allow write access to continue. Nothing was changed.");
+    }
+    const current = await detect(picked);
+    if (current.brand !== brand || current.id !== detected.id || current.model !== detected.model || current.uncertain !== detected.uncertain) {
+      throw new Error("The reader changed. Go back and choose its drive again.");
+    }
+    if (isKobo) return koboPick(back, false, picked);
+    await pick(picked);
+    if (back && !kindle.installed) notInstalled();
+  }
+  show(demo ? 0 : 1, `
     <h1>Set up your ${brand}</h1>
-    ${brandOption()}
+    ${demo ? "" : detected.uncertain ? `<div class="box warn">This drive has documents and system folders, but no Kindle version or completed check was found.
+      <label class="check"><input type="checkbox" id="confirm-drive"><span>I’ve checked that this is my Kindle’s USB drive, not a backup or another folder.</span></label></div>` :
+      `<div class="box">Detected: <strong>${esc(detected.model || (isKobo ? `Kobo (model ${detected.id})` : "Kindle"))}</strong>${detected.firmware ? ` · Software ${esc(detected.firmware)}` : ""}.
+        ${!isKobo && !detected.model ? "The jailbreak check can identify the exact model." : "Check that this matches your reader."}</div>`}
     <p>When you turn on your ${brand}, Unkindle opens Kuiwi’s library instead of ${isKobo ? "Kobo’s" : "Amazon’s"} home screen.
-      The original software stays installed. <a href="guide.html#recovery" target="_blank" rel="noopener">How to switch back</a></p>
+      The original software stays installed. <a href="guide.html#switch-back" target="_blank" rel="noopener">How to switch back</a></p>
     ${demo ? `<div class="box"><strong>Practice setup.</strong> This virtual ${brand} stays in your browser. Nothing is written to your reader.</div>`
-      : `<p><a href="?demo${isKobo ? "&amp;kobo" : ""}">Practise on a virtual ${brand}</a> or <a href="https://acestronautical.github.io/kuiwi/demo/" target="_blank" rel="noopener">try reading in Kuiwi</a>.</p>`}
+      : `<p>Allow write access to continue. Nothing is installed or removed until you confirm.</p>`}
     <details>
       <summary>How does it work?</summary>
       <p>Your ${brand} starts its original operating system. Unkindle stops the built-in reading software and related background programs.
@@ -118,44 +172,52 @@ function start() {
         : `<p>Kuiwi is the default. You can choose KOReader or Verso under <strong>More settings</strong>.</p>
            <p>Unkindle limits which apps can go online. Amazon’s software can use Wi-Fi before Unkindle starts. To stay offline during startup, turn on airplane mode before restarting.</p>`}
     </details>
-    <h2>Before connecting</h2>
+    <h2>Before setup</h2>
     <ul>
-      <li>Setup has been tested on ${isKobo ? "Kobo Libra 2" : "Kindle Oasis 3 (2019) and Kindle Voyage"}.</li>
+      <li>Setup has been tested on ${isKobo ? "Kobo Libra 2" : "Kindle Oasis 3 (2019) and Kindle Voyage"}. Other touchscreen models are welcome. Please report what worked or where you got stuck.</li>
       ${isKobo ? `<li>No jailbreak needed. Finish any pending Kobo update first.</li>
-        <li>Keep the original software on the Sage and original Elipsa. Kuiwi doesn’t support their screens.</li>`
+        <li>${newest.sunxi === "experimental" ? "Screen support for the Sage and original Elipsa is experimental." : "Keep the original software on the Sage and original Elipsa. This build doesn’t support their screens."}</li>`
         : `<li>You need a <a href="${JAILBREAK}" target="_blank" rel="noopener">jailbroken Kindle</a>. You can run the checks even if your model isn’t listed.</li>
         <li>Turn off the <strong>passcode</strong>. Only Amazon’s interface can ask for it.</li>`}
       <li>Back up important files. Use a USB data cable so your ${brand} appears as a writable drive.</li>
     </ul>
-    ${supported ? "" : `
-      <div class="box">
-        <p><strong>This browser cannot write to a drive.</strong> Please open this page in <strong>Chrome</strong> or
-          <strong>Edge</strong> on a computer.</p>
-        ${isKobo ? "" : `<p>For manual setup, unzip <a href="files/by-hand-kuiwi.zip">Unkindle with Kuiwi</a> and copy the contents to the top of the Kindle drive.</p>`}
-      </div>`}
     <label class="check"><input type="checkbox" id="agree"><span>I understand that setup is experimental and changes how my ${brand} starts.</span></label>`,
-  supported ? [[`Set up my ${brand}`, () => connect(), "main"], ["Uninstall Unkindle", () => connect(true)]] : []);
-  onBrand();
-  const button = $(".buttons button");
-  if (!button) return;
-  button.disabled = true;
-  $("#agree").onchange = (e) => (button.disabled = !e.target.checked);
+  [[`Set up my ${brand}`, () => proceed(), "main"], ["Uninstall Unkindle", () => proceed(true)],
+    ...(demo ? [] : [["Choose another reader", start]])]);
+  const confirm = $("#confirm-drive");
+  const [setup, remove] = document.querySelectorAll(".buttons button");
+  function updateButtons() {
+    remove.disabled = !!confirm && !confirm.checked;
+    setup.disabled = remove.disabled || !$("#agree").checked;
+  }
+  $("#agree").onchange = updateButtons;
+  if (confirm) confirm.onchange = updateButtons;
+  updateButtons();
 }
 
-async function pick() {
-  const root = demo ? await demoKindle() : await window.showDirectoryPicker({ id: "kindle", mode: "readwrite" });
-  const picked = new Drive(root);
+async function pick(picked) {
+  if (!picked) {
+    picked = new Drive(demo ? await demoKindle() : await window.showDirectoryPicker({ id: "kindle", mode: "readwrite" }));
+    const reader = await detect(picked);
+    if (reader.brand !== "Kindle") throw new Error("Choose the Kindle’s drive to continue.");
+    if (reader.uncertain) {
+      review(picked, reader);
+      return false;
+    }
+  }
   const found = await inspect(picked);
   if (!found) {
-    throw new Error(`"${root.name}" does not look like a Kindle. Choose the drive itself, usually called "Kindle", not a folder inside it.`);
+    throw new Error(`"${picked.root.name}" does not look like a Kindle. Choose the drive itself, usually called "Kindle", not a folder inside it.`);
   }
   drive = picked;
   kindle = found;
   await route();
+  return true;
 }
 
 /** `back`: to uninstall or change Unkindle, not to set it up. */
 function connect(back = false) {
+  if (!demo) return start();
   const isKobo = brand === "Kobo";
   const disk = isKobo ? "KOBOeReader" : "Kindle";
   show(1, `
@@ -235,8 +297,7 @@ function waitForCheck() {
     ${demo ? `<p class="soft">In the demo, the button restarts the pretend Kindle for you.</p>` : ""}`,
   [["I have done that", async () => {
     if (demo) await demoRestart();
-    await pick();
-    if (!kindle.check) notJailbroken();
+    if (await pick() && !kindle.check) notJailbroken();
   }, "main"]]);
 }
 
@@ -266,7 +327,7 @@ function results() {
       <h1>Unkindle will not work on this Kindle</h1>
       <ul>${found.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
       <p>The jailbreak itself is fine, and nothing was changed. A report helps me decide which Kindles to work on next.</p>`,
-    [["Send a report", () => report(false)], ["Remove the test note", async () => {
+    [...(demo ? [] : [["Review a report", () => report(false)]]), ["Remove the test note", async () => {
       await uninstall(drive, { apps: false });
       start();
     }]]);
@@ -434,10 +495,11 @@ function done() {
     </ol>
     <p>Amazon’s software can use Wi-Fi before Unkindle starts. To stay offline during startup, turn on airplane mode before restarting.</p>
     <div class="box key">
-      <h2>Return to Amazon’s home screen</h2>
-      <p>While Unkindle is running, press the power button <strong>seven times quickly</strong> and wait a minute or two.
-        ${esc(name)} returns at the next restart. If the screen stays frozen, follow the <a href="guide.html#recovery" target="_blank" rel="noopener">recovery steps</a>.</p>
+      <h2>${choice.every ? "Switch back to Amazon’s software temporarily" : "You chose to try this once"}</h2>
+      <p>To switch to Amazon’s software, press the power button <strong>seven times quickly</strong> and wait a minute or two.</p>
+      <p>${choice.every ? `Restart your Kindle to open ${esc(name)} again.` : `The next time you restart, Amazon’s software will open. To use ${esc(name)} again, return to setup and choose <strong>Change or update</strong>.`}</p>
     </div>
+    <p>If the screen stays frozen, follow the <a href="guide.html#recovery" target="_blank" rel="noopener">recovery steps</a>.</p>
     <ul>
       <li><strong>To add books with Calibre or by cable,</strong> plug the Kindle in and ${choice.app === "kuiwi" ? APPS.kuiwi.close : `close ${esc(name)}`}${choice.app === "verso" ? ", or tap <strong>Exit to connect to computer</strong> when it asks" : ""}.
         The drive appears in a few seconds. Eject it to go back to reading.</li>
@@ -446,21 +508,38 @@ function done() {
         Calibre asks whether you are sure, as it only knows Amazon's software. Choose <strong>Yes</strong>.</li>` : ""}
       <li><strong>To remove Unkindle completely,</strong> come back here and choose <strong>Uninstall Unkindle</strong>.</li>
     </ul>
-    <h2>Did it work?</h2>
-    <p>Either answer opens a draft report on GitHub with your model${model ? ` (${esc(model)})` : ""} filled in. You can review it before posting.</p>`,
-  [["It worked", () => report(true), "main"], ["It did not work", () => report(false)], ["Finish", start]]);
+    ${feedback(model)}`,
+  reportButtons(report));
+}
+
+function feedback(model) {
+  if (demo) return "<p>This practice run can’t test the screen or touch controls. Choose Finish to return to setup.</p>";
+  const rotation = model === "Kindle Oasis" || model?.startsWith("Kindle Scribe") || model?.startsWith("Kobo Elipsa");
+  return `<h2>How did it go${model ? ` on your ${esc(model)}` : ""}?</h2>
+    <p>Try opening a book, turning a page and waking the reader from sleep. Even a successful test helps other owners.</p>
+    ${["Kobo Aura H2O", "Kobo Glo HD", "Kobo Nia"].includes(model) ? "<p>After several sleep cycles, does the first tap still work?</p>" : ""}
+    ${model?.startsWith("Kobo Aura One") ? "<p>If Auto is available, turn it on and try a darker room. Does brightness adjust without flickering?</p>" : ""}
+    ${["Kobo Sage", "Kobo Clara 2E", "Kobo Elipsa 2E", "Kobo Libra Colour", "Kobo Clara Colour", "Kobo Clara BW", "Kobo Clara BW (TPV)"].includes(model) ? "<p>Does the light go completely off during sleep and return to its previous level when you wake the reader?</p>" : ""}
+    ${rotation ? "<p>Turn the reader upside down and hold it still for a second. Let me know if the text flips and taps still land in the right place.</p>" : ""}
+    <p>Either answer opens a draft on GitHub with your model and software version. Review it before posting. Leave out your serial number.</p>`;
+}
+
+function reportButtons(send) {
+  if (demo) return [["Finish", start, "main"]];
+  return [["It worked", () => send(true), "main"], ["Something didn’t work", () => send(false)], ["Finish", start]];
 }
 
 function report(worked) {
   const check = kindle?.check || {};
   const model = modelName(check.model) || `unknown (${check.model || "?"})`;
-  const lines = Object.entries(check).map(([k, v]) => `${k}=${v}`).join("\n");
+  const fields = ["hardfloat", "passcode", "page_buttons", "chpst", "neon", "mtp", "firewall", "interface_job", "ssh"];
+  const lines = fields.filter((key) => key in check).map((key) => `${key}=${check[key]}`).join("\n");
   const body = `- Kindle: ${model}
 - Firmware: ${check.firmware || kindle?.firmware || "?"}
-- App: ${APPS[choice.app]?.name || "other"}
+- App: ${APPS[choice.app]?.name || "other"}${choice.app === "kuiwi" && newest.kuiwi ? ` ${newest.kuiwi}` : ""}
 - Result: ${worked ? "it worked" : "it did not work"}
 
-What happened, and anything odd:
+What worked, what failed and where setup stopped (if applicable):
 
 
 If it did not work, please attach unkindle/unkindle.log and unkindle/autostart.log from the Kindle's drive. Check them for anything private first.
@@ -468,18 +547,48 @@ If it did not work, please attach unkindle/unkindle.log and unkindle/autostart.l
 \`\`\`
 ${lines}
 \`\`\``;
-  const query = new URLSearchParams({ title: `[Device] ${model}: ${worked ? "works" : "does not work"}`, body, category: "device-reports" });
+  openReport(model, worked, body);
+}
+
+function openReport(model, worked, body) {
+  const result = worked === null ? "identification only" : worked ? "works" : "does not work";
+  const query = new URLSearchParams({ title: `[Device] ${model}: ${result}`, body, category: "device-reports" });
   window.open(`${REPO}/discussions/new?${query}`, "_blank", "noopener");
 }
 
 // ---- Kobo ----
 
-async function koboPick(back) {
-  const root = demo ? await demoKobo() : await window.showDirectoryPicker({ id: "kobo", mode: "readwrite" });
-  const picked = new Drive(root);
-  const found = await kobo.inspect(picked);
+function tolinoCheck() {
+  show(0, `<h1>Check your Tolino</h1>
+    <p>Select your Tolino’s USB drive. This checks for a model and software version without installing anything. On older readers, setup may only recognize a Tolino library. Portable devices using MTP aren’t accessible here.</p>`,
+  [["Choose the Tolino", () => koboPick(false, true), "main"], ["Back", start]], TOLINO_STEPS);
+}
+
+async function koboPick(back, readOnly = false, picked) {
+  picked ??= new Drive(demo ? await demoKobo() : await window.showDirectoryPicker({ id: "kobo", mode: readOnly ? "read" : "readwrite" }));
+  const found = readOnly ? await kobo.identify(picked) : await kobo.inspect(picked, newest.sunxi);
+  if (found?.familyOnly) {
+    return show(1, `<h1>Possible Tolino</h1>
+      <p>This looks like a Tolino drive, but setup can’t confirm the exact model. Nothing was changed. Don’t install a Kobo package.</p>
+      <label for="tolino-model">If you know your model, include it in a device report</label>
+      <select id="tolino-model"><option value="">Other or unknown</option>
+        ${Object.keys(kobo.OLDER_TOLINO).map((model) => `<option>${esc(model)}</option>`).join("")}</select>
+      <p>Review the draft before posting. Leave out your serial number.</p>`,
+    [["Review a device report", () => {
+      const model = $("#tolino-model").value || "Possible Tolino";
+      openReport(model, null, `- Reader (owner supplied, not detected): ${model}\n- Family check only. No installation attempted.`);
+    }], ["Finish", start]], TOLINO_STEPS);
+  }
+  if (found?.tolino) {
+    return show(1, `<h1>${esc(found.model)}</h1>
+      <p>Software version: ${esc(found.firmware || "unknown")}</p>
+      <p>This Tolino shares hardware with a Kobo but needs a different startup package. Nothing was changed. Don’t install the Kobo package manually.</p>
+      <p>You can open a draft on GitHub with the model and software version. Review it before posting. Leave out your serial number.</p>`,
+    [["Review a device report", () => openReport(found.model, null, `- Reader: ${found.model}\n- Firmware: ${found.firmware || "?"}\n- Identification only. No installation attempted.`)], ["Finish", start]], TOLINO_STEPS);
+  }
+  if (readOnly) throw new Error("Couldn’t identify a supported Tolino model. Select the reader’s drive, not a folder inside it.");
   if (!found) {
-    throw new Error(`"${root.name}" is not a Kobo. Choose the one called "KOBOeReader".`);
+    throw new Error(`"${picked.root.name}" is not a Kobo. Choose the one called "KOBOeReader".`);
   }
   drive = picked;
   if (found.waiting) {
@@ -493,34 +602,37 @@ async function koboPick(back) {
 }
 
 function koboReady(found) {
+  const unsupported = found.display === "unsupported";
   const blocked = found.settings.stock_wifi !== "on";
   const news = found.installed ? versions("kuiwi-kobo", found.version) : "<p>This takes a minute or two.</p>";
   const button = !found.installed ? "Install" : newest["kuiwi-kobo"] && found.version === newest["kuiwi-kobo"] ? "Install again" : "Update";
   show(3, `
-    <h1>${found.installed ? "Unkindle is on this Kobo" : "Your Kobo is ready"}</h1>
-    ${news}
+    <h1>${unsupported ? "This version of Kuiwi doesn’t support your screen" : found.installed ? "Unkindle is on this Kobo" : "Your Kobo is ready"}</h1>
+    ${unsupported ? "" : news}
     ${found.model ? `<p>${esc(found.model)}</p>` : ""}
-    ${found.unsupportedDisplay ? `<div class="box"><p><strong>Kuiwi doesn’t work with this Kobo’s screen.</strong>
-      The screen may not update even if the app starts. Keep using Kobo's software on this model.</p></div>` :
-    found.tested ? "" : `<div class="box"><p><strong>The published version is not verified on this model.</strong> If it cannot start three times
-      in a row, your Kobo opens its own software again. You can undo everything here.</p></div>`}
-    <details>
+    ${unsupported ? `<p>Kuiwi could start but leave the screen frozen. Setup hasn’t changed anything.
+      ${found.installed ? "You can keep your current installation or uninstall Unkindle below." : "Keep using Kobo’s software until setup offers experimental screen support for this model."}</p>` :
+    found.display === "experimental" ? `<div class="box warn"><p><strong>Screen support is experimental.</strong> The screen may stay frozen even if Kuiwi starts.
+      Read the <a href="guide.html#recovery" target="_blank" rel="noopener">recovery steps</a> before installing. While Unkindle is running, press the power button seven times quickly to restart in Kobo’s original software for one session.</p></div>` :
+    found.tested ? "" : `<div class="box"><p><strong>This model hasn’t been verified with this build.</strong> You’re welcome to try it.
+      Back up your books and read the <a href="guide.html#recovery" target="_blank" rel="noopener">recovery steps</a> first. Please tell me how it goes, even if it works.</p></div>`}
+    ${unsupported ? "" : `<details>
       <summary>More settings</summary>
       <label class="check"><input type="checkbox" id="wifi"${blocked ? " checked" : ""}><span>Keep Kobo's own software offline</span>
         <small>Untick this if you still want to buy or borrow books from Kobo now and then.</small></label>
-    </details>
+    </details>`}
     ${found.installed ? `<label class="check"><input type="checkbox" id="apps"><span>When uninstalling, delete Kuiwi too</span>
       <small>This also deletes your highlights, notes and reading positions.</small></label>` : ""}`,
-  [[button, () => koboCopy({ stock_wifi: $("#wifi").checked ? "off" : "on" }), "main"],
+  [unsupported ? ["Back", start] : [button, () => koboCopy({ stock_wifi: $("#wifi").checked ? "off" : "on" }, found), "main"],
     ...(found.installed ? [["Uninstall Unkindle", async () => {
       await kobo.uninstall(drive, { apps: $("#apps").checked });
       show(5, `
         <h1>Unkindle is uninstalled</h1>
-        <p>Eject the drive, unplug your Kobo and restart it to return to Kobo’s home screen.</p>`, [["Finish", start]]);
-    }]] : [["Back", () => connect()]])]);
+        <p>Eject the drive, unplug your Kobo and restart it to use Kobo’s original software.</p>`, [["Finish", start]]);
+    }]] : unsupported ? [] : [["Back", () => connect()]])]);
 }
 
-async function koboCopy(settings) {
+async function koboCopy(settings, found) {
   show(4, `
     <h1>Copying to your Kobo</h1>
     <p id="what">Downloading…</p>
@@ -534,33 +646,51 @@ async function koboCopy(settings) {
       $("#what").textContent = `${what}… ${Math.round(part * 100)}%`;
       $("#bar").value = part;
     });
-    koboDone();
+    koboDone(found);
   } catch (e) {
     console.error(e);
-    show(4, `<h1>It did not finish</h1><p>Your Kobo still works as before.</p>`,
-      [["Try again", () => connect(), "main"]]);
+    show(4, `<h1>It did not finish</h1><p>Keep your Kobo connected and try again. If the problem continues, see the <a href="guide.html#recovery" target="_blank" rel="noopener">recovery steps</a>.</p>`,
+      [["Try again", () => connect(), "main"], ...(demo ? [] : [["Review a report", () => koboReport(found, false, true)]])]);
     fail(e);
   } finally {
     removeEventListener("beforeunload", stay);
   }
 }
 
-function koboDone() {
+function koboDone(found) {
   show(5, `
     <h1>Eject your Kobo</h1>
     <ol>
       <li><strong>Eject</strong> the Kobo on your computer, and unplug it.</li>
-      <li>Wait. It restarts by itself, and then opens Kuiwi.</li>
+      <li>Wait for your Kobo to restart automatically. You should see your library in Kuiwi.</li>
     </ol>
     <div class="box key">
-      <h2>Return to Kobo’s home screen</h2>
-      <p>While Unkindle is running, press the power button <strong>seven times quickly</strong> and wait a minute or two.
-        Kuiwi returns at the next restart. If the screen stays frozen, follow the <a href="guide.html#recovery" target="_blank" rel="noopener">recovery steps</a>.</p>
-      <p>On a Kobo with page buttons, you can also hold one while it starts to stay in Kobo's software.</p>
+      <h2>Switch back to Kobo’s software temporarily</h2>
+      <p>Press the power button <strong>seven times quickly</strong>. Your Kobo will restart in its original software. Allow a minute or two. Restart again to open Kuiwi.</p>
+      <p>On a Kobo with page buttons, you can also hold one during startup to skip Kuiwi once.</p>
     </div>
+    <p>If the screen stays frozen, follow the <a href="guide.html#recovery" target="_blank" rel="noopener">recovery steps</a>.</p>
     <p>To <a href="https://acestronautical.github.io/kuiwi/guide/#books" target="_blank" rel="noopener">add books</a>, plug in your Kobo and tap <strong>Connect</strong>. To remove Unkindle, come back here and choose <strong>Uninstall Unkindle</strong>.</p>
-    <p><a href="${REPO}/discussions/new?category=device-reports" target="_blank" rel="noopener">Tell us how it went</a> with your model and software version.</p>`,
-  [["Finish", start, "main"]]);
+    ${feedback(found.model)}`,
+  reportButtons((worked) => koboReport(found, worked)));
 }
 
-start();
+function koboReport(found, worked, stopped = false) {
+  const model = found.model || `Kobo (unknown model${found.id ? ` ${found.id}` : ""})`;
+  const checkEdges = !stopped && [340, 360, 370].includes(found.id);
+  openReport(model, worked, `- Kobo: ${model}
+- Firmware: ${found.firmware || "?"}
+- Kuiwi: ${newest["kuiwi-kobo"] || "?"}
+- Result: ${stopped ? "setup stopped before installation finished" : worked ? "it worked" : "something didn’t work"}
+
+${stopped ? "Where did setup stop? What message did you see?" : "Did the library appear? Did taps open the right book and pages refresh?"}
+${checkEdges ? "\nWas the page number visible? Did taps near all four corners land correctly in portrait and landscape?\n" : ""}
+
+What else did you try (sleep and wake, page buttons, Wi-Fi or USB)? What happened?`);
+}
+
+if (offerKobo && !demo && brand === "Kobo" && new URLSearchParams(location.search).has("tolino") && "showDirectoryPicker" in window) {
+  tolinoCheck();
+} else {
+  start();
+}

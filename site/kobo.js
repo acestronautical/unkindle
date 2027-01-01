@@ -3,7 +3,7 @@ import { applySettings, writeVerified } from "./drive.js";
 import { matchesFile, requireFiles, requireKuiwi } from "./zip.js";
 
 // The end of .kobo/version, from FBInk's fbink.h. Recognition does not imply support.
-const MODELS = {
+export const MODELS = {
   300: "Touch A", 310: "Touch A/B", 320: "Touch C", 330: "Glo", 340: "Mini",
   350: "Aura HD", 360: "Aura", 370: "Aura H2O", 371: "Glo HD", 372: "Touch 2.0",
   373: "Aura One", 374: "Aura H2O Edition 2", 375: "Aura Edition 2", 376: "Clara HD",
@@ -11,6 +11,11 @@ const MODELS = {
   380: "Forma 32GB", 381: "Aura One Limited Edition", 382: "Nia", 383: "Sage",
   384: "Libra H2O", 386: "Clara 2E", 387: "Elipsa", 388: "Libra 2", 389: "Elipsa 2E",
   390: "Libra Colour", 391: "Clara BW", 393: "Clara Colour", 395: "Clara BW (TPV)",
+};
+export const TOLINO = { 690: "Tolino Vision Color", 691: "Tolino Shine 5", 693: "Tolino Shine Color" };
+export const OLDER_TOLINO = {
+  "Tolino Shine 2HD": "shine2", "Tolino Vision": "vision", "Tolino Shine 3": "loki",
+  "Tolino Epos 2": "freya", "Tolino Epos 3": "rigel", "Tolino Vision 5": "arya",
 };
 const HOME = ".adds/unkindle";
 const APP = ".adds/kuiwi";
@@ -21,19 +26,44 @@ const START = `${HOME}/start.sh`;
 
 const parse = (text) => Object.fromEntries([...(text || "").matchAll(/^\s*(\w+)\s*=\s*(.*?)\s*$/gm)].map(([, key, value]) => [key, value]));
 
-/** What is on the drive, or null when it is not a Kobo's. */
-export async function inspect(drive) {
+export async function identify(drive) {
   const version = await drive.text(".kobo/version");
-  if (!version) return null;
+  if (version == null) {
+    // Android Tolinos can expose their library but not a model UUID.
+    if (await drive.hasFolder(".tolino")) return { tolino: true, model: "Possible Tolino", familyOnly: true };
+    return null;
+  }
   // The first part is the serial number, which stays here.
   const parts = version.trim().split(",");
-  const id = Number((parts[5] || "").slice(-3));
+  if (!/^\d+(?:\.\d+)+$/.test(parts[2]) || !/^00000000-0000-0000-0000-000000000\d{3}$/.test(parts[5])) {
+    throw new Error("The Kobo version file is incomplete or invalid. Reconnect the reader and choose its drive again.");
+  }
+  const id = Number(parts[5].slice(-3));
+  if (!(id in TOLINO) && (await drive.hasFolder(".tolino") || [671, 675, 676, 677, 683, 684].includes(id))) {
+    return { tolino: true, model: "Possible Tolino", familyOnly: true };
+  }
   return {
-    model: MODELS[id] ? `Kobo ${MODELS[id]}` : null,
-    tested: id === 388,
-    unsupportedDisplay: id === 383 || id === 387,
+    model: TOLINO[id] || (MODELS[id] ? `Kobo ${MODELS[id]}` : null),
+    tolino: id in TOLINO,
     id,
     firmware: parts[2] || null,
+  };
+}
+
+export function support(id, sunxi) {
+  return {
+    tested: id === 388,
+    display: id === 383 || id === 387 ? (sunxi === "experimental" ? "experimental" : "unsupported") : "standard",
+  };
+}
+
+/** What is on the drive, or null when it is not a Kobo's. */
+export async function inspect(drive, sunxi) {
+  const reader = await identify(drive);
+  if (!reader || reader.tolino) return reader;
+  return {
+    ...reader,
+    ...support(reader.id, sunxi),
     installed: await drive.exists(START),
     version: (await drive.text(`${APP}/assets/version`))?.trim() || null,
     settings: parse(await drive.text(SETTINGS)),
@@ -61,7 +91,13 @@ export function plan(files) {
 /** Copies everything, reads it back, and only then has the Kobo start it. `choice`: { stock_wifi }. */
 export async function install(drive, choice, files, progress) {
   const { jobs, start, update } = plan(files);
-  if (await drive.exists(UPDATE)) throw new Error("A Kobo update is already waiting. Restart your Kobo before trying again.");
+  // The downloaded archive may differ from the version advertised when setup opened.
+  const marker = files.app.find((file) => file.path === "kuiwi/assets/sunxi");
+  const found = await inspect(drive, marker && new TextDecoder().decode(await marker.read()).trim());
+  if (!found) throw new Error("Could not identify the Kobo. Reconnect it and choose the KOBOeReader drive.");
+  if (found.tolino) throw new Error(`${found.model} needs a different startup package. Nothing was changed.`);
+  if (found.display === "unsupported") throw new Error(`This download doesn’t support the ${found.model} screen. Nothing was changed.`);
+  if (found.waiting) throw new Error("A Kobo update is already waiting. Restart your Kobo before trying again.");
   await drive.remove(START);
   let done = 0;
   const all = jobs.length + 2;
