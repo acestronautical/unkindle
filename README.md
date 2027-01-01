@@ -1,8 +1,11 @@
 # Unkindle
 
-Unkindle sets up your Kindle or Kobo from a browser on your computer. After setup,
-your reader opens [Kuiwi](https://acestronautical.github.io/kuiwi/) instead of its usual home screen.
-You can disconnect the computer and read offline. The original software stays installed, so you can switch back.
+**Choose what starts on your Kindle or Kobo.** Unkindle lets you replace the stock home screen
+with [Kuiwi](https://acestronautical.github.io/kuiwi/). Go straight to your library without a shop,
+ads or a subscription.
+
+Set it up from a browser on your computer, then unplug and read offline.
+The original software stays installed, so you can switch back.
 
 [Open setup](https://acestronautical.github.io/unkindle/) · [Setup and recovery guide](https://acestronautical.github.io/unkindle/guide.html) · [Try Kuiwi](https://acestronautical.github.io/kuiwi/demo/)
 
