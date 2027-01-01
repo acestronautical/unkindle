@@ -106,15 +106,15 @@ function start() {
   show(0, `
     <h1>Set up your Kindle</h1>
     ${brandOption()}
-    <p>Start with your own library instead of Amazon’s home screen. Unkindle starts Kuiwi without deleting the original software.</p>
+    <p>Unkindle starts Kuiwi instead of Amazon’s home screen. The original software stays installed.</p>
     ${demo ? "" : `<p><a href="?demo">Practise on a virtual Kindle</a> before connecting yours.</p>`}
-    ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kindle inside your browser. Nothing real is changed.</div>` : ""}
+    ${demo ? `<div class="box"><strong>Demo.</strong> This uses a virtual Kindle in your browser. It doesn’t write to your reader.</div>` : ""}
     <details>
       <summary>How does it work?</summary>
       <ol>
-        <li>The Kindle starts, and Amazon's interface loads as it always does.</li>
-        <li>Unkindle shuts it down, blocks Amazon's software from the internet, and starts your new software in its place.</li>
-        <li>If that closes or crashes, it starts again. Amazon's interface stays off.</li>
+        <li>The Kindle starts normally and loads Amazon’s interface.</li>
+        <li>Unkindle stops that interface and many background services, restricts network access with a firewall and starts your reading app.</li>
+        <li>If the app crashes, Unkindle restarts it. After three crashes in quick succession, it brings back Amazon’s interface.</li>
       </ol>
       <p>Turn on airplane mode before restarting. Amazon’s software can still use Wi-Fi before Unkindle takes over.</p>
     </details>
@@ -272,7 +272,7 @@ function results() {
     return show(2, `
       <h1>Unkindle will not work on this Kindle</h1>
       <ul>${found.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
-      <p>The jailbreak itself is fine, and nothing was changed. A report still helps, so we know which Kindles to work on.</p>`,
+      <p>The jailbreak itself is fine, and nothing was changed. A report helps me decide which Kindles to work on next.</p>`,
     [["Send a report", () => report(false)], ["Remove the test note", async () => {
       await uninstall(drive, { apps: false });
       start();
@@ -286,7 +286,7 @@ function results() {
       <li><span>✓</span><span>Amazon's software can be stopped and blocked</span></li>
     </ul>
     ${tested ? "" : `<div class="box warn"><p><strong>You would be one of the first to try this model.</strong> The checks passed,
-      but nobody has told us it works yet.</p></div>`}
+      but nobody has reported a successful installation yet.</p></div>`}
     ${check.passcode === "yes" ? `<div class="box warn"><p><strong>Turn off the passcode before you restart.</strong> On the Kindle, go to
       Settings, then Device Options, then Device Passcode. Unkindle does not start while one is set.</p></div>` : ""}`,
   [["Continue", choose, "main"]]);
@@ -435,16 +435,16 @@ function done() {
   const name = APPS[choice.app]?.name || choice.custom.name;
   const model = kindle.check && modelName(kindle.check.model);
   show(5, `
-    <h1>Now start it for the first time</h1>
+    <h1>Restart your Kindle</h1>
     <ol>
       ${restartSteps}
-      <li>Leave it alone for about two minutes. Amazon's startup and maybe its home screen appear, then <strong>${esc(name)}</strong>.</li>
+      <li>Wait about two minutes for <strong>${esc(name)}</strong> to open. You may see Amazon’s home screen briefly.</li>
     </ol>
-    <p>For complete privacy, turn on airplane mode before you restart. If Wi-Fi is on, Amazon's software can use it until ${esc(name)} appears.</p>
+    <p>Amazon’s software can use Wi-Fi before Unkindle starts. To stay offline during startup, turn on airplane mode before restarting.</p>
     <div class="box key">
-      <h2>Remember this: seven presses</h2>
-      <p>To switch back to Amazon's interface, press the power button <strong>seven times, quickly</strong>. It works at any time,
-        even if the screen is frozen. The home screen takes a minute or two to appear. ${esc(name)} returns at the next restart.</p>
+      <h2>Return to Amazon’s home screen</h2>
+      <p>While Unkindle is running, press the power button <strong>seven times quickly</strong> and wait a minute or two.
+        ${esc(name)} returns at the next restart. If the screen stays frozen, follow the <a href="guide.html#recovery" target="_blank" rel="noopener">recovery steps</a>.</p>
     </div>
     <ul>
       <li><strong>To add books with Calibre or by cable,</strong> plug the Kindle in and ${choice.app === "kuiwi" ? APPS.kuiwi.close : `close ${esc(name)}`}${choice.app === "verso" ? ", or tap <strong>Exit to connect to computer</strong> when it asks" : ""}.
@@ -455,7 +455,7 @@ function done() {
       <li><strong>To remove Unkindle completely,</strong> come back here and choose <strong>Uninstall Unkindle</strong>.</li>
     </ul>
     <h2>Did it work?</h2>
-    <p>Please tell us either way. It opens a post in our device reports on GitHub, filled in with your model${model ? ` (${esc(model)})` : ""}, for you to read before sending.</p>`,
+    <p>Either answer opens a draft report on GitHub with your model${model ? ` (${esc(model)})` : ""} filled in. You can review it before posting.</p>`,
   [["It worked", () => report(true), "main"], ["It did not work", () => report(false)], ["Finish", start]]);
 }
 
@@ -489,10 +489,10 @@ function koboStart() {
     ${brandOption()}
     <p>Start with Kuiwi instead of Kobo’s home screen. No jailbreak needed. The original software stays on your reader.</p>
     ${demo ? "" : `<p><a href="?demo&kobo">Practise on a virtual Kobo</a> before connecting yours.</p>`}
-    ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kobo inside your browser. Nothing real is changed.</div>` : ""}
+    ${demo ? `<div class="box"><strong>Demo.</strong> This uses a virtual Kobo in your browser. It doesn’t write to your reader.</div>` : ""}
     <h2>Before connecting</h2>
     <ul>
-      <li>A Kobo. The published version is tested on the <strong>Libra 2</strong>.</li>
+      <li>Setup has been tested on the <strong>Kobo Libra 2</strong>.</li>
       <li>A USB data cable and a writable <strong>KOBOeReader</strong> drive.</li>
       <li>Keep the original software on the Sage and first Elipsa. Kuiwi cannot drive their screens.</li>
       <li>A copy of your books on a computer, just in case.</li>
@@ -545,7 +545,7 @@ function koboReady(found) {
     ${news}
     ${found.model ? `<p>${esc(found.model)}</p>` : ""}
     ${found.unsupportedDisplay ? `<div class="box"><p><strong>Kuiwi does not support this Kobo's display controller.</strong>
-      The screen may not update even if the app starts. We recommend keeping Kobo's software.</p></div>` :
+      The screen may not update even if the app starts. Keep using Kobo's software on this model.</p></div>` :
     found.tested ? "" : `<div class="box"><p><strong>The published version is not verified on this model.</strong> If it cannot start three times
       in a row, your Kobo opens its own software again. You can undo everything here.</p></div>`}
     <details>
@@ -591,7 +591,7 @@ async function koboCopy(settings) {
 
 function koboDone() {
   show(5, `
-    <h1>Almost done</h1>
+    <h1>Eject your Kobo</h1>
     <ol>
       <li><strong>Eject</strong> the Kobo on your computer, and unplug it.</li>
       <li>Wait. It restarts by itself, and then opens Kuiwi.</li>

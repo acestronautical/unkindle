@@ -33,7 +33,7 @@ turned off. Kobos don't need a jailbreak.
 | Kobo Sage, original Kobo Elipsa | Display controller not supported by Kuiwi |
 | Other models | See the [hardware inventory](https://github.com/acestronautical/kuiwi/blob/main/docs/hardware.md) for model-specific limitations |
 
-If you try it, [tell us your model, firmware and what worked or failed](https://github.com/acestronautical/unkindle/discussions/new?category=device-reports).
+If you try it, [share a device report](https://github.com/acestronautical/unkindle/discussions/new?category=device-reports) with your model, firmware and what worked or failed.
 
 ## If something goes wrong
 

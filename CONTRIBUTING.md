@@ -64,7 +64,7 @@ protected by this change. Neither close nor disconnect proves completion.
 
 The profile advertises only a staging inbox outside Kuiwi's importer. It is
 not an installed transfer service. Do not run the binary with upstream example
-storage paths. Before deployment we need verified controller ownership, a
+storage paths. Deployment requires verified controller ownership, a
 per-device USB identity, disconnect and crash cleanup, and a handoff that
 distinguishes complete uploads from partial files. Do not advertise this
 inbox as a Calibre library: moving books out of it invalidates device listings.
