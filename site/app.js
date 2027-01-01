@@ -10,7 +10,7 @@ const demo = new URLSearchParams(location.search).has("demo");
 // Which versions there are. Kobos are only offered once there is a Kuiwi for them.
 const newest = await fetch("files/versions.json").then((reply) => (reply.ok ? reply.json() : {})).catch(() => ({}));
 const offerKobo = "kuiwi-kobo" in newest;
-let brand = "Kindle";
+let brand = offerKobo && new URLSearchParams(location.search).has("kobo") ? "Kobo" : "Kindle";
 const REPO = "https://github.com/acestronautical/unkindle";
 const JAILBREAK = "https://kindlemodding.org/jailbreaking/";
 const STEPS = ["Start", "Connect", "Check", "Choose", "Install", "First start"];
@@ -26,8 +26,9 @@ const choice = {
 
 /** Shows a screen. `buttons` are [label, action, style]; an action that throws has its message shown. */
 function show(step, html, buttons = []) {
+  $("#position").textContent = `${demo ? "Practice · " : ""}${brand} · ${step + 1} of ${STEPS.length}`;
   $("#steps").innerHTML = STEPS.map((name, i) =>
-    `<li class="${i <= step ? "done" : ""}" title="${name}"${i === step ? ' aria-current="step"' : ""}></li>`).join("");
+    `<li class="${i < step ? "done" : ""}"${i === step ? ' aria-current="step"' : ""}><span>${i + 1}</span>${name}</li>`).join("");
   $("#screen").innerHTML = `${html}<p class="error" role="alert" hidden></p><div class="buttons"></div>`;
   for (const [label, action, style] of buttons) {
     const button = document.createElement("button");
@@ -49,7 +50,7 @@ function show(step, html, buttons = []) {
     $(".buttons").append(button);
   }
   window.scrollTo(0, 0);
-  $("#screen").focus();
+  $("#screen").focus({ preventScroll: true });
 }
 
 function fail(e) {
@@ -79,7 +80,7 @@ async function download(name) {
 
 /** Which kind of e-reader, on the first page of each. */
 const brandOption = () => !offerKobo ? "" : `
-  <fieldset class="choices side"><legend hidden>Your e-reader</legend>
+  <fieldset class="choices side"><legend>Your e-reader</legend>
     ${["Kindle", "Kobo"].map((name) => `<label><input type="radio" name="brand" value="${name}"${name === brand ? " checked" : ""}><span>${name}</span></label>`).join("")}
   </fieldset>`;
 
@@ -103,11 +104,10 @@ function start() {
   if (brand === "Kobo") return koboStart();
   const supported = demo || "showDirectoryPicker" in window;
   show(0, `
-    <h1>Make your Kindle just an e-reader</h1>
+    <h1>Set up your Kindle</h1>
     ${brandOption()}
-    <p>This replaces everything you see on your Kindle, the home screen, library, store and ads, with free software made only for reading.
-      Amazon's own is shut down and cut off from the internet.</p>
-    <p>Your books stay, and you can undo it here at any time.</p>
+    <p>Start with your own library instead of Amazon’s home screen. Unkindle starts Kuiwi without deleting the original software.</p>
+    ${demo ? "" : `<p><a href="?demo">Practise on a virtual Kindle</a> before connecting yours.</p>`}
     ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kindle inside your browser. Nothing real is changed.</div>` : ""}
     <details>
       <summary>How does it work?</summary>
@@ -116,15 +116,16 @@ function start() {
         <li>Unkindle shuts it down, blocks Amazon's software from the internet, and starts your new software in its place.</li>
         <li>If that closes or crashes, it starts again. Amazon's interface stays off.</li>
       </ol>
-      <p>Nothing of Amazon's is deleted, so uninstalling Unkindle puts the Kindle back as it was.</p>
+      <p>Turn on airplane mode before restarting. Amazon’s software can still use Wi-Fi before Unkindle takes over.</p>
     </details>
-    <h2>You need</h2>
+    <h2>Before connecting</h2>
     <ul>
       <li>A <strong>jailbroken</strong> Kindle. Not jailbroken yet? Follow the
         <a href="${JAILBREAK}" target="_blank" rel="noopener">Kindle Modding guide</a> first, then come back.
         Not sure? This page can check.</li>
       <li>Firmware <strong>${MIN_FIRMWARE} or later</strong>.</li>
       <li>A USB cable that carries data, not only power.</li>
+      <li>A Kindle that appears as a USB drive. This page cannot install or undo setup over MTP (a portable device).</li>
       <li>The Kindle's <strong>passcode turned off</strong>. Only Amazon's interface can ask for it.</li>
       <li>A copy of any books you would hate to lose.</li>
     </ul>
@@ -174,7 +175,7 @@ function connect(back = false) {
       <ul>
         <li>Try another cable. Many only charge.</li>
         <li>If you use SSH over USB, turn it off: type <kbd>;un</kbd> in the Kindle's search bar.</li>
-        <li>Newer Kindles, from about 2024, connect in a way browsers cannot use. This page does not support them yet.</li>
+        <li>If Calibre sees the Kindle but the browser cannot select its drive, it may use MTP. Do not choose a local copy of its folders.</li>
       </ul>
     </details>`,
   [["Choose the Kindle", async () => {
@@ -336,7 +337,7 @@ async function choose() {
     <h1 id="title"></h1>
     <div id="about">
       <p>Kuiwi takes the place of Amazon's software. It is calm and quick, has a web browser, and reads EPUB, MOBI, AZW3, PDF and comics.
-        You can <a href="https://acestronautical.github.io/kuiwi/" target="_blank" rel="noopener">try it in your browser</a> first.</p>
+        You can <a href="https://acestronautical.github.io/kuiwi/demo/" target="_blank" rel="noopener">try it in your browser</a> first.</p>
       ${tried ? `<p>${tried}</p>` : ""}
     </div>
     <div id="books" class="box" role="status" hidden></div>
@@ -484,17 +485,16 @@ ${lines}
 function koboStart() {
   const supported = demo || "showDirectoryPicker" in window;
   show(0, `
-    <h1>Make your Kobo just an e-reader</h1>
+    <h1>Set up your Kobo</h1>
     ${brandOption()}
-    <p>This replaces everything you see on your Kobo, the home screen, library and store, with
-      <a href="https://acestronautical.github.io/kuiwi/" target="_blank" rel="noopener">Kuiwi</a>, which is free and made only for reading.
-      Kobo no longer sees what you read.</p>
-    <p>Your books stay, and you can undo it here at any time.</p>
+    <p>Start with Kuiwi instead of Kobo’s home screen. No jailbreak needed. The original software stays on your reader.</p>
+    ${demo ? "" : `<p><a href="?demo&kobo">Practise on a virtual Kobo</a> before connecting yours.</p>`}
     ${demo ? `<div class="box"><strong>Demo.</strong> This uses a pretend Kobo inside your browser. Nothing real is changed.</div>` : ""}
-    <h2>You need</h2>
+    <h2>Before connecting</h2>
     <ul>
-      <li>A Kobo. It is tested on the <strong>Libra 2</strong>. Others may well work, but nobody has tried yet.</li>
-      <li>Its USB cable.</li>
+      <li>A Kobo. The published version is tested on the <strong>Libra 2</strong>.</li>
+      <li>A USB data cable and a writable <strong>KOBOeReader</strong> drive.</li>
+      <li>Keep the original software on the Sage and first Elipsa. Kuiwi cannot drive their screens.</li>
       <li>A copy of your books on a computer, just in case.</li>
     </ul>
     ${supported ? "" : `<div class="box"><p><strong>This browser cannot write to a drive.</strong> Please open this page in
@@ -543,7 +543,10 @@ function koboReady(found) {
   show(3, `
     <h1>${found.installed ? "Unkindle is on this Kobo" : "Your Kobo is ready"}</h1>
     ${news}
-    ${found.model ? "" : `<div class="box"><p><strong>Nobody has tried this on your model yet.</strong> It may well work. If it cannot start three times
+    ${found.model ? `<p>${esc(found.model)}</p>` : ""}
+    ${found.unsupportedDisplay ? `<div class="box"><p><strong>Kuiwi does not support this Kobo's display controller.</strong>
+      The screen may not update even if the app starts. We recommend keeping Kobo's software.</p></div>` :
+    found.tested ? "" : `<div class="box"><p><strong>The published version is not verified on this model.</strong> If it cannot start three times
       in a row, your Kobo opens its own software again. You can undo everything here.</p></div>`}
     <details>
       <summary>More settings</summary>
@@ -597,6 +600,7 @@ function koboDone() {
     <div class="box key">
       <h2>Going back to Kobo's software</h2>
       <p>Press the power button <strong>seven times quickly</strong>. To return to Kuiwi, restart the Kobo.</p>
+      <p>On a Kobo with page buttons, you can also hold one while it starts to stay in Kobo's software.</p>
     </div>`,
   [["Finish", start, "main"]]);
 }

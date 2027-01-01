@@ -1,0 +1,49 @@
+--- a/src/mtp.c
++++ b/src/mtp.c
+@@ -432,3 +432,5 @@
+-									file = open(real_path ? real_path : tmp_path,
+-											O_WRONLY | O_CREAT | O_TRUNC | O_LARGEFILE | O_NOFOLLOW | O_NONBLOCK,
+-											S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH);
++									// Reserve the handle without creating or truncating the book.
++									if (real_path)
++										file = open(real_path, O_WRONLY | O_LARGEFILE | O_NOFOLLOW | O_NONBLOCK);
++									else if (errno == ENOENT && access(parent_folder, W_OK) == 0)
++										file = open(parent_folder, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
+--- a/src/mtp_operations/mtp_op_sendobject.c
++++ b/src/mtp_operations/mtp_op_sendobject.c
+@@ -45,0 +46,3 @@
++#include <stdlib.h>
++#include <string.h>
++#include "inbox.h"
+@@ -127 +130,5 @@
+-					file = entry_open(ctx->fs_db, entry, flags, mode);
++					struct inbox_upload upload = {0};
++					mtp_size expected = ctx->SendObjInfoSize;
++					int whole = mtp_packet_hdr->code != MTP_OPERATION_SEND_PARTIAL_OBJECT;
++					file = whole ? inbox_start(ctx, entry, &upload)
++					             : entry_open(ctx->fs_db, entry, flags, mode);
+@@ -175 +182,2 @@
+-						entry->size = lseek64(file, 0, SEEK_END);
++						if (!whole)
++							entry->size = lseek64(file, 0, SEEK_END);
+@@ -182,2 +190,7 @@
+-						if( mtp_packet_hdr->code != MTP_OPERATION_SEND_PARTIAL_OBJECT )
+-							entry_close(ctx->fs_db, entry);
++						if (whole) {
++							if (ctx->SendObjInfoSize != 0)
++								sz = -1;
++							ctx->SendObjInfoSize = expected;
++							write_err = inbox_finish(ctx, entry, &upload, file, write_err,
++							                         sz >= 0 && !ctx->cancel_req);
++						}
+--- a/tests/test_mtp.py
++++ b/tests/test_mtp.py
+@@ -215,3 +215,5 @@
+-                path = self.usb.path('main', 'cancelled')
+-                limit = time.time() + TIMEOUT
+-                while os.path.getsize(path) < blocks * RD_BUFFER - 12 and time.time() < limit:
++                from pathlib import Path
++                folder = Path(self.usb.path('main'))
++                limit = time.monotonic() + TIMEOUT
++                while not any(p.stat().st_size == blocks * RD_BUFFER - 12 for p in folder.glob('.kuiwi-*')):
++                    self.assertLess(time.monotonic(), limit)

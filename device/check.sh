@@ -8,6 +8,26 @@ OUT="$US/unkindle-check.txt"
 
 has() { command -v "$1" >/dev/null 2>&1 && echo yes || echo no; }
 
+uses_mtp() {
+    gadgets=${UNKINDLE_GADGETS:-/sys/kernel/config/usb_gadget}
+    for function_dir in "$gadgets/mtpgadget" "$gadgets"/*/functions/ffs.mtp "$gadgets"/*/functions/mtp.*; do
+        [ -d "$function_dir" ] && return 0
+    done
+    functions=${UNKINDLE_FUNCTIONS:-/sys/class/android_usb/android0/functions}
+    [ -r "$functions" ] || return 1
+    IFS= read -r selected <"$functions" || [ -n "$selected" ] || return 1
+    case ",$selected," in *,mtp,*) return 0 ;; *) return 1 ;; esac
+}
+
+cpu_features() {
+    features=$(sed -n 's/^Features[[:space:]]*:[[:space:]]*//p' "$1" 2>/dev/null | head -n 1)
+    case " $features " in
+        *" neon "*|*" asimd "*) echo yes ;;
+        *" vfp "*|*" thumb "*) echo no ;;
+        *) echo unknown ;;
+    esac
+}
+
 # Whether the firewall can tell the app from Amazon's software. Uses a chain nothing else reads.
 firewall() {
     iptables -N UNKINDLE_TEST 2>/dev/null
@@ -29,6 +49,8 @@ firewall() {
     grep -qE 'Name="(gpio-keys|fsr_keypad)"' /proc/bus/input/devices 2>/dev/null &&
         echo "page_buttons=yes" || echo "page_buttons=no"
     echo "chpst=$(has chpst)"
+    echo "neon=$(cpu_features /proc/cpuinfo)"
+    uses_mtp && echo "mtp=yes"
     echo "firewall=$(firewall)"
     [ -e /etc/upstart/lab126_gui.conf ] && echo "interface_job=yes" || echo "interface_job=no"
     [ -d "$US/usbnetlite" ] && echo "ssh=yes" || echo "ssh=no"

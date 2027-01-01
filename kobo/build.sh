@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 rm -rf dist/kobo
 mkdir -p dist/kobo
 cp -R kobo/unkindle dist/kobo/unkindle
+cp -R dist/unkindle/mtp dist/kobo/unkindle/
 for name in page-key-held power-presses show-picture; do cp "dist/unkindle/$name" dist/kobo/unkindle/; done
 # The same bytes each time, owned by root, and nothing that is only about this computer. It has to name the folders too, but
 # must not change what they allow.

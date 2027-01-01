@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Unkindle: de-Amazon your Kindle</title>
-  <meta name="description" content="Replace the software on your Kindle or Kobo with Kuiwi: free, open-source software made only for reading. Reversible, and set up from your browser.">
+  <title>Unkindle — Set up a Kindle or Kobo</title>
+  <meta name="description" content="Install Kuiwi on a compatible Kindle or Kobo from your browser. Check the requirements and learn how to switch back to the original software.">
   <link rel="canonical" href="https://acestronautical.github.io/unkindle/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://acestronautical.github.io/unkindle/">
-  <meta property="og:title" content="Unkindle: de-Amazon your Kindle">
-  <meta property="og:description" content="Replace the software on your Kindle or Kobo with Kuiwi: free, open-source software made only for reading. Reversible, and set up from your browser.">
+  <meta property="og:title" content="Unkindle — Set up a Kindle or Kobo">
+  <meta property="og:description" content="Install Kuiwi on a compatible Kindle or Kobo from your browser. The original software stays installed.">
   <meta property="og:image" content="https://acestronautical.github.io/unkindle/preview.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
@@ -22,23 +22,28 @@
   <header>
     <img src="icon.svg" alt="" width="44" height="44">
     <strong>Unkindle</strong>
-    <ol id="steps" aria-label="Progress"></ol>
+    <nav><a href="https://acestronautical.github.io/kuiwi/">About Kuiwi</a><a href="guide.html" target="_blank" rel="noopener">Setup guide</a></nav>
   </header>
+  <div class="layout">
+  <aside>
+    <p class="label" id="position">Setup</p>
+    <ol id="steps" aria-label="Progress"></ol>
+    <a href="guide.html#recovery" target="_blank" rel="noopener">Recovery &amp; removal</a>
+  </aside>
   <main id="screen" tabindex="-1">
     <!-- For search engines, and until app.js has loaded. -->
-    <h1>De-Amazon your Kindle</h1>
-    <p>Unkindle turns a jailbroken Kindle into just an e-reader. It shuts down Amazon's software, cuts it off from the internet,
-      and replaces everything you see with free software made only for reading: <a href="https://acestronautical.github.io/kuiwi/">Kuiwi</a>.</p>
+    <h1>Set up a Kindle or Kobo</h1>
+    <p>Unkindle starts <a href="https://acestronautical.github.io/kuiwi/">Kuiwi</a> in place of the usual home screen. A Kindle needs a jailbreak. A Kobo does not.</p>
     <ul>
-      <li>Set up from this page, in Chrome or Edge on a computer, with nothing to install.</li>
-      <li>Nothing of Amazon's is deleted, and this page can undo it all.</li>
+      <li>Open this page in Chrome or Edge on a computer. Your reader must appear as a writable USB drive.</li>
+      <li>Changing startup carries risks. Read the recovery instructions before you start.</li>
       <li>Works with Calibre and your own EPUB, MOBI and AZW3 books. No Amazon account is needed.</li>
     </ul>
-    <noscript><p>The setup needs JavaScript. You can also <a href="https://github.com/acestronautical/unkindle#readme">read how it
-      works</a> and copy the files by hand.</p></noscript>
+    <noscript><p>Setup needs JavaScript. You can still read the <a href="guide.html">setup and recovery guide</a>.</p></noscript>
   </main>
+  </div>
   <footer>
-    Not affiliated with Amazon · <a href="https://github.com/acestronautical/unkindle#licence-and-credits">Source and credits</a>
+    Independent of Amazon and Rakuten Kobo · <a href="https://github.com/acestronautical/unkindle#licence-and-credits">Source and credits</a>
   </footer>
   <script type="module" src="app.js"></script>
 </body>

@@ -25,4 +25,7 @@ done
 for name in page-key-held power-presses show-picture; do
     "$zig" cc -target arm-linux-musleabihf $cpu -static -O2 -s "src/$name.c" -o "dist/unkindle/$name"
 done
+sh mtp/build.sh
+mkdir dist/unkindle/mtp
+cp build/mtp/umtprd build/mtp/LICENSE build/mtp/source.tar.gz dist/unkindle/mtp/
 echo "Built dist/unkindle"

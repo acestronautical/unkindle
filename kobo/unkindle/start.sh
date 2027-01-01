@@ -18,11 +18,30 @@ tail -n 50 "$LOG" >"$RUN/start.log" 2>/dev/null && cat "$RUN/start.log" >"$LOG"
 # Hides the drivers of the Wi-Fi chip until the next restart, so nothing can turn it on.
 no_wifi() {
     [ "$(tr -d '\r' <"$HOME_DIR/unkindle.conf" | sed -n 's/^ *stock_wifi *= *//p' | sed 's/ *$//' | tail -n 1)" = on ] && return
+    drivers=${UNKINDLE_DRIVERS:-/drivers}
+    hidden=0
+    failed=0
     : >"$RUN/empty"
-    for driver in "${UNKINDLE_DRIVERS:-/drivers}"/*/wifi/*.ko "${UNKINDLE_DRIVERS:-/drivers}"/*/mt66xx/*.ko; do
-        [ -e "$driver" ] && mount --bind "$RUN/empty" "$driver"
+    for driver in "$drivers"/*/wifi/*.ko "$drivers"/*/mt66xx/*.ko "$drivers"/*/*.ko; do
+        [ -f "$driver" ] || continue
+        # Some platforms put the radio alongside storage and display drivers.
+        case "$driver" in
+            "$drivers"/*/wifi/*.ko|"$drivers"/*/mt66xx/*.ko) ;;
+            */8192es.ko|*/8723ds.ko|*/8821cs.ko|*/dhd.ko|*/moal.ko|*/mlan.ko|*/wlan_drv_gen4m.ko|*/sdio_wifi_pwr.ko) ;;
+            *) continue ;;
+        esac
+        if mount --bind "$RUN/empty" "$driver"; then
+            hidden=$((hidden + 1))
+        else
+            failed=1
+            log "could not hide $driver"
+        fi
     done
-    log "Kobo's software has no Wi-Fi until the next restart"
+    if [ "$hidden" -eq 0 ] || [ "$failed" -ne 0 ]; then
+        log "could not confirm Wi-Fi isolation for Kobo's software"
+    else
+        log "hid $hidden Wi-Fi driver files until the next restart"
+    fi
 }
 
 if [ -e "$US/UNKINDLE_OFF" ]; then
@@ -34,6 +53,20 @@ if [ -e "$HOME_DIR/stock-once" ] || [ -e "$ROOT/stock-once" ]; then
     no_wifi
     rm -f "$HOME_DIR/stock-once" "$ROOT/stock-once"
     log "staying in Kobo's software this once"
+    exit 0
+fi
+# Do not launch ARM helpers on a known incompatible CPU. Missing feature lists are inconclusive.
+cpu_features() {
+    features=$(sed -n 's/^Features[[:space:]]*:[[:space:]]*//p' "$1" 2>/dev/null | head -n 1)
+    case " $features " in
+        *" neon "*|*" asimd "*) echo yes ;;
+        *" vfp "*|*" thumb "*) echo no ;;
+        *) echo unknown ;;
+    esac
+}
+if [ "$(cpu_features "${UNKINDLE_PROC:-/proc}/cpuinfo")" = no ]; then
+    no_wifi
+    log "ARM NEON not reported; keeping Kobo's software"
     exit 0
 fi
 cp "$HOME_DIR/page-key-held" "$RUN/" && chmod 755 "$RUN/page-key-held"

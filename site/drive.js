@@ -63,6 +63,21 @@ export class Drive {
   }
 }
 
+/** Read back small generated files and startup switches before reporting success. */
+export async function writeVerified(drive, path, data) {
+  const expected = typeof data === "string" ? new TextEncoder().encode(data) : data;
+  try {
+    await drive.write(path, expected);
+    const actual = await drive.read(path);
+    if (actual?.length !== expected.length || !expected.every((byte, i) => byte === actual[i])) {
+      throw new Error(`${path} did not copy correctly. Please try again.`);
+    }
+  } catch (error) {
+    await drive.remove(path);
+    throw error;
+  }
+}
+
 /** Changes `key = value` lines in the settings file, keeping its comments. */
 export function applySettings(text, settings) {
   for (const [key, value] of Object.entries(settings)) {

@@ -2,13 +2,110 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { install as installKindle } from "../site/kindle.js";
-import { install as installKobo } from "../site/kobo.js";
+import { install as installKindle, problems } from "../site/kindle.js";
+import { inspect as inspectKobo, install as installKobo } from "../site/kobo.js";
 import { crc32 } from "../site/zip.js";
+
+test("preflight and both standalone supervisors agree on USB function detection", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "reader-usb-"));
+  const functions = join(root, "functions");
+  const gadget = join(root, "mtpgadget");
+  t.after(() => {
+    unlinkSync(functions);
+    rmdirSync(gadget);
+    rmdirSync(root);
+  });
+  const probes = ["device/check.sh", "device/unkindle.sh", "kobo/unkindle/unkindle.sh"].map((path) => {
+    const source = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+    return source.match(/^uses_mtp\(\) \{[^]*?^\}/m)[0];
+  });
+  const check = (list, expected) => {
+    writeFileSync(functions, `${list}\n`);
+    for (const probe of probes) {
+      const answer = execFileSync("/bin/sh", ["-c", `${probe}\nif uses_mtp; then echo yes; else echo no; fi`], {
+        encoding: "utf8", env: { PATH: "/usr/bin:/bin", UNKINDLE_GADGETS: root, UNKINDLE_FUNCTIONS: functions },
+      });
+      assert.equal(answer.trim(), expected);
+    }
+  };
+  check("mass_storage,adb", "no");
+  check("mtp_test", "no");
+  check("adb,mtp,mass_storage", "yes");
+  mkdirSync(gadget);
+  check("mass_storage", "yes");
+});
+
+test("CPU checks distinguish unavailable NEON from missing kernel information", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "reader-cpu-"));
+  const cpu = join(root, "cpuinfo");
+  t.after(() => {
+    unlinkSync(cpu);
+    rmdirSync(root);
+  });
+  const check = { firmware: "5.16.3", chpst: "yes", interface_job: "yes" };
+  for (const path of ["device/check.sh", "kobo/unkindle/start.sh"]) {
+    const source = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+    const probe = source.match(/^cpu_features\(\) \{[^]*?^\}/m)[0];
+    for (const [features, expected] of [["thumb vfp neon", "yes"], ["fp asimd", "yes"], ["thumb vfp", "no"], ["", "unknown"]]) {
+      writeFileSync(cpu, `Features\t: ${features}\n`);
+      const neon = execFileSync("/bin/sh", ["-c", `${probe}\ncpu_features "$1"`, "test", cpu], { encoding: "utf8" }).trim();
+      assert.equal(neon, expected);
+      assert.equal(problems({ ...check, neon }).length, expected === "no" ? 1 : 0);
+    }
+  }
+});
+
+test("Kobo USB identity uses the product or a recognized model, never a default Libra 2", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "reader-product-"));
+  const folder = join(root, ".kobo");
+  mkdirSync(folder);
+  t.after(() => {
+    unlinkSync(join(folder, "version"));
+    rmdirSync(folder);
+    rmdirSync(root);
+  });
+  const source = readFileSync(new URL("../kobo/unkindle/unkindle.sh", import.meta.url), "utf8");
+  const lookup = source.slice(source.indexOf("usb_product()"), source.indexOf("export UNKINDLE_USB_PRODUCT"));
+  const identify = (name, model) => {
+    writeFileSync(join(folder, "version"), `dummy,,4.38.23429,,,${model}\r\n`);
+    return execFileSync("/bin/sh", ["-c", `log() { :; }\n${lookup}\necho "$product"`], {
+      encoding: "utf8", env: { PATH: "/bin:/usr/bin", PRODUCT: name, US: root },
+    }).trim();
+  };
+  const uuid = "00000000-0000-0000-0000-000000000";
+  assert.equal(identify("frost", uuid + "388"), "0x4229");
+  assert.equal(identify("spaKoboBW", ""), "0x4239");
+  assert.equal(identify("", uuid + "380"), "0x4229");
+  assert.equal(identify("new", uuid + "390"), "0x4237");
+  assert.equal(identify("", "invalid388"), "unknown");
+  assert.equal(identify("new", uuid + "999"), "unknown");
+});
+
+test("an MTP gadget rules out drive setup, not the firmware version alone", () => {
+  const check = { firmware: "5.18.5", chpst: "yes", interface_job: "yes" };
+  assert.deepEqual(problems(check), []);
+  assert.match(problems({ ...check, mtp: "yes" })[0], /MTP/);
+});
+
+test("recognized Kobo revisions keep the warning unless verified with the published app", async () => {
+  const inspect = (id) => inspectKobo({
+    text: (path) => path === ".kobo/version" ? `dummy,,4.38.23429,,,00000000-0000-0000-0000-000000000${id}\n` : null,
+    exists: () => false,
+  });
+  for (const [id, name] of [[340, "Kobo Mini"], [380, "Kobo Forma 32GB"], [395, "Kobo Clara BW (TPV)"], [999, null]]) {
+    const found = await inspect(id);
+    assert.equal(found.model, name);
+    assert.equal(found.tested, false);
+  }
+  assert.equal((await inspect(388)).tested, true);
+  assert.equal((await inspect(383)).unsupportedDisplay, true);
+  assert.equal((await inspect(387)).unsupportedDisplay, true);
+  assert.equal((await inspect(389)).unsupportedDisplay, false);
+});
 
 test("a stale archive is refreshed once and a bad response never replaces it", (t) => {
   const cwd = mkdtempSync(join(tmpdir(), "app-cache-"));
@@ -40,18 +137,18 @@ function file(path, text) {
   return { path, size: bytes.length, crc: crc32(bytes), read: async () => bytes };
 }
 
-const app = [file("kuiwi/kuiwi-start", "start"), file("kuiwi/assets/version", "1.9.5\n")];
+const app = [file("kuiwi/kuiwi-start", "start"), file("kuiwi/kuiwi", "reader"), file("kuiwi/assets/version", "1.9.5\n")];
 const devices = [
   {
     name: "Kindle", install: installKindle, root: "", start: "emergency.sh",
     choice: { app: "kuiwi", strip: "full", network: "app", bluetooth: true, every: true },
-    unkindle: [file("unkindle/autostart.sh", "boot"), file("unkindle/unkindle.conf", "# Keep\napp =\nstrip =\nnetwork =\nalso_stop =")],
+    unkindle: [file("unkindle/autostart.sh", "boot"), file("unkindle/unkindle.sh", "run"), file("unkindle/unkindle.conf", "# Keep\napp =\nstrip =\nnetwork =\nalso_stop =")],
     settings: "# Keep\napp = kuiwi\nstrip = full\nnetwork = app\nalso_stop =",
   },
   {
     name: "Kobo", install: installKobo, root: ".adds/", start: ".adds/unkindle/start.sh",
     choice: { stock_wifi: "off" },
-    unkindle: [file("unkindle/start.sh", "boot"), file("KoboRoot.tgz", "update"), file("unkindle/unkindle.conf", "# Keep\nstock_wifi = on")],
+    unkindle: [file("unkindle/start.sh", "boot"), file("unkindle/unkindle.sh", "run"), file("KoboRoot.tgz", "update"), file("unkindle/unkindle.conf", "# Keep\nstock_wifi = on")],
     settings: "# Keep\nstock_wifi = off",
   },
 ];
@@ -61,12 +158,21 @@ for (const { name, install, root, start, choice, unkindle, settings } of devices
   function drive() {
     const files = new Map([[start, "old"], [`${root}kuiwi/data/settings.json`, "saved"]]);
     return {
+      exists: (path) => files.has(path),
       read: (path) => files.get(path),
       text: (path) => new TextDecoder().decode(files.get(path)),
       write: (path, data) => files.set(path, typeof data === "string" ? new TextEncoder().encode(data) : data),
       remove: (path) => files.delete(path),
     };
   }
+
+  if (name === "Kobo") test("Kobo preserves an already pending firmware update", async () => {
+    const disk = drive();
+    disk.write(".kobo/KoboRoot.tgz", "pending");
+    await assert.rejects(install(disk, choice, { app, unkindle }, () => {}), /already waiting/);
+    assert.equal(disk.text(".kobo/KoboRoot.tgz"), "pending");
+    assert.equal(disk.read(start), "old");
+  });
 
   test(`${name} installs Kuiwi without replacing reader data`, async () => {
     const disk = drive();
@@ -85,5 +191,29 @@ for (const { name, install, root, start, choice, unkindle, settings } of devices
     await assert.rejects(install(disk, choice, { app, unkindle }, () => {}), /did not copy correctly/);
     assert.equal(disk.read(start), undefined);
     assert.equal(disk.read(".kobo/KoboRoot.tgz"), undefined);
+  });
+
+  test(`${name} rejects missing or empty reader binaries before disabling a working installation`, async () => {
+    const disk = drive();
+    const partial = app.filter((entry) => entry.path !== "kuiwi/kuiwi");
+    for (const archive of [partial, [...partial, file("kuiwi/kuiwi", "")]]) {
+      await assert.rejects(install(disk, choice, { app: archive, unkindle }, () => {}), /not complete/);
+      assert.equal(disk.read(start), "old");
+      assert.equal(disk.read(launcher), undefined);
+    }
+  });
+
+  test(`${name} refuses to start with damaged settings or startup files`, async () => {
+    for (const target of [`${root}unkindle/unkindle.conf`, start, ...(name === "Kobo" ? [".kobo/KoboRoot.tgz"] : [])]) {
+      const disk = drive();
+      const write = disk.write;
+      disk.write = (path, data) => {
+        const template = name === "Kobo" && path.endsWith(".conf") && !disk.exists(path);
+        return write(path, path === target && !template ? new Uint8Array(data.length) : data);
+      };
+      await assert.rejects(install(disk, choice, { app, unkindle }, () => {}), /did not copy correctly/);
+      assert.equal(disk.read(start), undefined);
+      assert.equal(disk.read(".kobo/KoboRoot.tgz"), undefined);
+    }
   });
 }

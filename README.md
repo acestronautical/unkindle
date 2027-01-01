@@ -2,44 +2,59 @@
 
 # Unkindle
 
-**Make your Kindle or Kobo just an e-reader.** Unkindle replaces everything you see on it, the home screen, library, store and ads, with
-[Kuiwi](https://github.com/acestronautical/kuiwi): free, open-source software made only for reading. No account needed.
+Unkindle installs [Kuiwi](https://acestronautical.github.io/kuiwi/) on a Kindle or Kobo and starts it in place
+of the usual home screen. The original software stays installed, so you can switch back.
 
-<p align="center"><img src="site/preview.png" width="90%" alt="Kuiwi: a library of covers, and a page of a book"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/acestronautical/kuiwi/main/docs/oasis-library.jpg" width="40%" alt="Kuiwi running on a Kindle Oasis"></p>
 
 ### [Set it up →](https://acestronautical.github.io/unkindle/)
 
-In Chrome or Edge on a computer, with nothing to install. Or look around first [with a pretend Kindle](https://acestronautical.github.io/unkindle/?demo).
-
-**To go back to the original software, press the power button seven times quickly.** Kuiwi returns at the next restart.
+Use Chrome or Edge on a computer. Read the [setup and recovery guide](https://acestronautical.github.io/unkindle/guide.html)
+or practise with a [virtual Kindle](https://acestronautical.github.io/unkindle/?demo) or
+[virtual Kobo](https://acestronautical.github.io/unkindle/?demo&kobo). These practice runs use browser storage, not a real reader.
 
 > [!WARNING]
-> **This is experimental, and at your own risk.** Changing how an e-reader starts could stop it working.
+> Installation is experimental. A failed installation can prevent your reader from starting.
+> Back up important files and read [how to switch back](#if-something-goes-wrong) first.
 
-## Does it work on mine?
+## Can I install it?
 
-| | |
+Your computer must see the reader as a writable USB drive. If it only appears as a portable device (MTP),
+Unkindle can't use it, even if Calibre can. Don't select a local copy of the reader's folders.
+
+Kindles need a [jailbreak](https://kindlemodding.org/jailbreaking/), firmware 5.12.2.2 or later and the passcode
+turned off. Kobos don't need a jailbreak.
+
+| Reader | Status |
 |---|---|
-| Kindle Oasis 3, Kindle Voyage, Kobo Libra 2 | **Works** |
-| Kindle Oasis 2, Paperwhite 3 and 4 | Not tested, but should work |
-| Any other Kindle or Kobo | Not tested. Many may well work. |
+| Kindle Oasis 3, Kindle Voyage, Kobo Libra 2 | Tested with published setup |
+| Kobo Forma 32 GB | Development build tested; not verified with the published package |
+| Kindle Oasis 2, Paperwhite 3 and 4 | Not yet tested |
+| Kobo Sage, original Kobo Elipsa | Display controller not supported by Kuiwi |
+| Other models | See the [hardware inventory](https://github.com/acestronautical/kuiwi/blob/main/docs/hardware.md) for model-specific limitations |
 
-Please [say how it went](../../discussions/new?category=device-reports), whether it worked or not.
-
-A Kindle has to be [jailbroken](https://kindlemodding.org/jailbreaking/) first, with firmware 5.12.2.2 or later and no passcode. A Kobo needs
-no jailbreak.
+If you try it, [tell us your model, firmware and what worked or failed](https://github.com/acestronautical/unkindle/discussions/new?category=device-reports).
 
 ## If something goes wrong
 
-- **It is frozen:** press the power button seven times quickly, and wait a minute or two. If nothing happens, hold it for about 40 seconds.
-- **It does not start:** unplug it from the computer, then restart it. After three failed starts, the original software stays.
-- **You want it gone:** open the [setup page](https://acestronautical.github.io/unkindle/) and choose **Uninstall Unkindle**, or **Undo it** for a Kobo. Your books stay.
-  Without the page, put an empty file called `UNKINDLE_OFF` on the drive and restart.
+- **Switch back for one session:** press the power button seven times quickly and wait a minute or two.
+  On a Kobo with page buttons, you can also hold one while starting the reader.
+- **If the screen stays frozen:** eject the drive if it's mounted, unplug the reader and hold power for about 40 seconds.
+- **Disable automatic startup:** create an empty file called `UNKINDLE_OFF` at the top of the reader's drive,
+  with no `.txt` extension. Eject and restart. Remove the file and restart to enable Unkindle again.
+- **Uninstall:** open [setup](https://acestronautical.github.io/unkindle/) and choose **Uninstall Unkindle** on Kindle
+  or **Undo it** on Kobo. Leave the option to delete apps unchecked to keep your notes, highlights and reading positions.
 
-## How it works
+## What happens at startup
 
-Nothing of Amazon's or Kobo's is deleted. Their software is closed each time the device starts, and kept off the internet while Kuiwi
-runs. Until Kuiwi appears, Amazon's can still use Wi-Fi. Turn on airplane mode before a restart to prevent that.
+Your reader boots its original operating system. Once the hardware is ready, Unkindle stops the built-in
+reading interface and many of its background services, then starts Kuiwi in its place. The original kernel
+and hardware drivers stay in use. Unkindle restarts Kuiwi if it closes unexpectedly. If it crashes three
+times in quick succession, Unkindle brings back the original interface.
+
+On Kindle, Unkindle also uses a firewall to restrict network access. Amazon’s software can still use Wi-Fi
+before Unkindle takes over. To keep the Kindle offline during startup, turn on airplane mode before restarting.
+On Kobo, Unkindle doesn't use a firewall. The installer has a separate **Keep Kobo's own software offline** setting.
 
 [Settings, building it and adding other software](CONTRIBUTING.md) · [What is planned](https://github.com/acestronautical/kuiwi/blob/main/ROADMAP.md)
 

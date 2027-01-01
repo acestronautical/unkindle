@@ -31,10 +31,12 @@ done
 printf '#!/bin/sh\ngrep -q "^killall -TERM.* nickel" "$CALLS" && exit 1\necho 77\n' >"$bin/pidof"
 printf '#!/bin/sh\nexec /bin/sleep 0.02\n' >"$bin/sleep"
 printf '#!/bin/sh\nexec /bin/sleep 0.02\n' >"$bin/usleep"
-# A computer takes the drive when there is one, and ejects it after a moment.
-printf '%s\n' '#!/bin/sh' 'echo "insmod $*" >>"$CALLS"' '[ -n "${COMPUTER:-}" ] || exit 0' \
-    'echo configured >"$UNKINDLE_UDC/one/state"' 'echo /dev/mmcblk0p3 >"$UNKINDLE_DEVICES/gadget/lun0/file"' \
-    '(/bin/sleep 0.3; : >"$UNKINDLE_DEVICES/gadget/lun0/file") &' >"$bin/insmod"
+# Eject after the supervisor has seen the backing file, not on a wall-clock timer.
+printf '%s\n' '#!/bin/sh' 'if [ "$1" = "$UNKINDLE_DEVICES/gadget/lun0/file" ]; then' \
+    '    /bin/cat "$1" && : >"$1"' 'else' '    exec /bin/cat "$@"' 'fi' >"$bin/cat"
+printf '%s\n' '#!/bin/sh' 'echo "insmod $*" >>"$CALLS"' '[ -z "${FAIL_STORAGE:-}" ] || exit 1' '[ -n "${COMPUTER:-}" ] || exit 0' \
+    'case "$1" in */arcotg_udc.ko) exit 0 ;; esac' \
+    '[ ! -d "$UNKINDLE_UDC" ] || echo configured >"$UNKINDLE_UDC/one/state"' 'echo /dev/mmcblk0p3 >"$UNKINDLE_DEVICES/gadget/lun0/file"' >"$bin/insmod"
 chmod +x "$bin"/*
 PATH="$bin:$PATH"
 export PATH
@@ -93,7 +95,7 @@ start() {
     export UNKINDLE_RUN="$case/run$starts" CALLS="$case/calls$starts"
     mkdir "$UNKINDLE_RUN"
     : >"$CALLS"
-    echo "not attached" >"$UNKINDLE_UDC/one/state"
+    [ ! -d "$UNKINDLE_UDC" ] || echo "not attached" >"$UNKINDLE_UDC/one/state"
     sh "$home/start.sh" >/dev/null 2>&1 || :
 }
 
@@ -116,7 +118,17 @@ check 'stock_wifi = on leaves Wi-Fi to it' '! grep -qE "^(mount|app)" "$CALLS" &
 
 fresh 'exit 3'
 printf '#!/bin/sh\nexit 0\n' >"$home/page-key-held"
+mkdir "$UNKINDLE_DRIVERS/mx/mt66xx"
+: >"$UNKINDLE_DRIVERS/mx/mt66xx/wlan_drv_gen4m.ko"
+: >"$UNKINDLE_DRIVERS/mx/8821cs.ko"
+: >"$UNKINDLE_DRIVERS/mx/g_mass_storage.ko"
 start
+if grep -q '/mt66xx/wlan_drv_gen4m.ko$' "$CALLS" && grep -q '/mx/8821cs.ko$' "$CALLS" && ! grep -q 'g_mass_storage' "$CALLS"; then
+    echo "ok   recovery hides nested and flat Wi-Fi drivers but not storage"
+else
+    echo "FAIL recovery driver selection"
+    failed=1
+fi
 check "holding a page button stays in Kobo's software, without Wi-Fi" 'grep -q "^mount --bind" "$CALLS" && ! grep -q "^app" "$CALLS"'
 : >"$UNKINDLE_US/UNKINDLE_OFF"
 start
@@ -133,6 +145,11 @@ start
 check "without the app, Kobo's software is left alone" '! grep -qE "^(killall|reboot)" "$CALLS"'
 
 once='[ ! -e ran ] || exit 3; : >ran; exit 0'
+fresh '[ -e ran ] && exit 3; : >ran; : >"$UNKINDLE_RUN/drawn"; exit 0'
+start
+check 'a quick Connect after unplug leaves all three crash retries available' \
+    '[ "$(count "^app")" -eq 4 ] && [ "$(count "^reboot")" -eq 1 ]'
+
 fresh "$once"
 cable 2
 COMPUTER=yes
@@ -142,6 +159,45 @@ unset COMPUTER
 check 'a computer gets the drive once nothing uses it' \
     '[ "$(line "^umount")" -lt "$(line "^insmod.*g_file_storage.ko file=/dev/mmcblk0p3.*idProduct=0x4234")" ]'
 check 'ejecting it checks it, and opens the app again' '[ "$(line "^dosfsck")" -lt "$(line "^mount -t vfat")" ] && [ "$(count "^app")" -gt 1 ]'
+
+fresh "$once"
+printf 'PRODUCT=pixie\0PLATFORM=mx\0' >"$UNKINDLE_PROC/77/environ"
+cable 2
+COMPUTER=yes
+export COMPUTER
+start
+unset COMPUTER
+check 'Calibre sees a Mini rather than a Libra 2' 'grep -q "^insmod.*idVendor=0x2237 idProduct=0x4183 " "$CALLS"'
+
+fresh "$once"
+printf 'PRODUCT=pixie\0PLATFORM=mx\0' >"$UNKINDLE_PROC/77/environ"
+printf 'module\0parmtype=vendor_id:charp\0depends=arcotg_udc\0' >"$UNKINDLE_DRIVERS/mx/usb/gadget/g_file_storage.ko"
+echo module >"$UNKINDLE_DRIVERS/mx/usb/gadget/arcotg_udc.ko"
+UNKINDLE_UDC="$case/no-udc"
+cable 1
+export COMPUTER=yes
+start
+unset COMPUTER
+check 'old Kobo storage loads the controller before using legacy descriptors' \
+    '[ "$(line "^insmod.*arcotg_udc.ko")" -lt "$(line "^insmod.*g_file_storage.ko.*vendor=0x2237 product=0x4183 vendor_id=Kobo product_id=eReader-.* SN=")" ]'
+check 'without a UDC class the Mini waits for actual eject' \
+    'grep -q "computer has ejected" "$home/unkindle.log" && [ "$(count "^mount -t vfat")" -eq 1 ]'
+
+fresh "$once"
+rm "$UNKINDLE_DRIVERS/mx/usb/gadget/g_file_storage.ko"
+cable 1
+start
+check 'a missing storage driver never unmounts the drive' \
+    'grep -q "no USB storage driver" "$home/unkindle.log" && ! grep -qE "^(umount|insmod)" "$CALLS"'
+
+fresh "$once"
+cable 1
+export FAIL_STORAGE=yes
+start
+unset FAIL_STORAGE
+check 'a failed storage module returns the drive without reporting a connection' \
+    'grep -q "could not start the USB storage driver" "$home/unkindle.log" &&
+        ! grep -q "USB storage is available" "$UNKINDLE_RUN/unkindle.log" && [ "$(count "^mount -t vfat")" -eq 1 ]'
 
 fresh "$once"
 cable 2

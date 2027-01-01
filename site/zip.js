@@ -15,6 +15,17 @@ export function matchesFile(file, bytes) {
   return bytes != null && bytes.length === file.size && crc32(bytes) === file.crc;
 }
 
+export function requireFiles(files, paths) {
+  for (const path of paths) {
+    const entries = files.filter((file) => file.path === path);
+    if (entries.length !== 1 || !entries[0].size) throw new Error(`The download is not complete. Check ${path}.`);
+  }
+}
+
+export function requireKuiwi(files) {
+  requireFiles(files, ["kuiwi/kuiwi-start", "kuiwi/kuiwi"]);
+}
+
 /** Lists the files in a zip as { path, size, crc, read() }. */
 export function readZip(buffer) {
   const view = new DataView(buffer);

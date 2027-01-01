@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Setup and recovery — Unkindle</title>
+  <meta name="description" content="Check your Kindle or Kobo before installing Kuiwi, connect a USB drive and learn how to return to the original software.">
+  <link rel="canonical" href="https://acestronautical.github.io/unkindle/guide.html">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <img src="icon.svg" alt="" width="44" height="44"><strong>Unkindle</strong>
+    <nav><a href="./">Open setup</a><a href="#recovery">Recovery</a></nav>
+  </header>
+  <main class="guide">
+    <h1>Setup and recovery</h1>
+    <p>Your reader starts its original operating system. Unkindle then stops the built-in reading app and starts Kuiwi in its place. You can switch back without reinstalling the original software.</p>
+    <p class="box warn"><strong>Installation is experimental.</strong> A failed installation can prevent the reader from starting. Charge it, back up important files and read the <a href="#recovery">recovery steps</a> first.</p>
+    <h2>Before you plug in</h2>
+    <p><strong>Kindle:</strong> we’ve tested setup on Oasis 3 and Voyage. You need a <a href="https://kindlemodding.org/jailbreaking/">jailbroken Kindle</a> with firmware 5.12.2.2 or later. Turn off its passcode. Amazon’s software can use Wi-Fi before Unkindle starts. To stay offline during startup, turn on airplane mode before restarting.</p>
+    <p><strong>Kobo:</strong> no jailbreak needed. The published setup has been tested on Libra 2. Finish any pending firmware update first. Do not use Kuiwi on Sage or the original Elipsa: their screens need another driver.</p>
+    <p><a href="https://github.com/acestronautical/kuiwi/blob/main/docs/hardware.md">Other models and known limitations</a></p>
+    <h2>Connect and install</h2>
+    <p>To see the steps without touching your reader, practise with a <a href="./?demo">virtual Kindle</a> or <a href="./?demo&amp;kobo">virtual Kobo</a>.</p>
+    <ol>
+      <li>Open <a href="./">setup</a> in Chrome or Edge on a computer. Select the correct brand and read the warnings.</li>
+      <li>Connect a USB data cable. On Kobo, tap <strong>Connect</strong>. Select the actual Kindle or KOBOeReader drive, not a folder inside it. Grant write access only to that drive.</li>
+      <li>On Kindle, setup may ask you to restart and reconnect. This lets it check that the jailbreak can run the startup files. If a check fails, stop and read the error before trying again.</li>
+      <li>Review the choices and wait for copying to finish. Eject the drive before unplugging. Kobo restarts automatically; on Kindle follow the restart instructions in the wizard.</li>
+    </ol>
+    <p><strong>No drive?</strong> Try a data cable and another port. If the reader appears only as a portable device (MTP), this installer cannot use it, even if Calibre can. Do not point setup at a local copy of the folders.</p>
+    <h2 id="recovery">Recovery and removal</h2>
+    <p><strong>Return for one session:</strong> while Unkindle is running, press power seven times quickly. Allow a minute or two. On Kobo with page buttons, you can also hold a page button while starting. A normal restart returns to Kuiwi.</p>
+    <p><strong>If the screen stays frozen:</strong> eject the drive if it’s mounted, unplug the reader and hold power for about 40 seconds. If Kuiwi crashes three times in quick succession, Unkindle brings back the original interface.</p>
+    <p><strong>Disable automatic startup:</strong> put an empty file named <code>UNKINDLE_OFF</code> at the top of the reader’s drive, without a <code>.txt</code> extension. Eject and restart. To enable Unkindle again, remove the file and restart.</p>
+    <p><strong>Uninstall:</strong> reopen <a href="./">setup</a> and choose <strong>Uninstall Unkindle</strong> on Kindle or <strong>Undo it</strong> on Kobo. Leave the option to delete apps unchecked to keep your highlights, notes and reading positions. On Kobo, this checkbox is under <strong>More settings</strong>.</p>
+  </main>
+  <footer><a href="https://acestronautical.github.io/kuiwi/guide/">Using Kuiwi and Calibre</a> · <a href="https://github.com/acestronautical/unkindle/discussions">Device reports</a></footer>
+</body>
+</html>

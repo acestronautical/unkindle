@@ -220,7 +220,23 @@ usb_page_on() {
     USB_PAGE_OFF=""
 }
 
+uses_mtp() {
+    gadgets=${UNKINDLE_GADGETS:-/sys/kernel/config/usb_gadget}
+    for function_dir in "$gadgets/mtpgadget" "$gadgets"/*/functions/ffs.mtp "$gadgets"/*/functions/mtp.*; do
+        [ -d "$function_dir" ] && return 0
+    done
+    functions=${UNKINDLE_FUNCTIONS:-/sys/class/android_usb/android0/functions}
+    [ -r "$functions" ] || return 1
+    IFS= read -r selected <"$functions" || [ -n "$selected" ] || return 1
+    case ",$selected," in *,mtp,*) return 0 ;; *) return 1 ;; esac
+}
+
 share_drive() {
+    # MTP keeps the user store mounted. Its driveModeState is not an exported disk.
+    if uses_mtp; then
+        log "MTP configured; not sharing a disk"
+        return 1
+    fi
     # An app that gets this far has started well. autostart.sh cannot note that while the drive is away.
     rm -f "$HOME_DIR/failed-starts"
     # The drive cannot be let go while anything is using it, this script included.
@@ -436,8 +452,12 @@ while [ "$starts" -lt 8 ]; do
             break
         fi
         cd "$APP_DIR" || break
-        # Closing at once, over and over, is not someone tapping Exit.
-        [ "$ran" -ge 10 ] && starts=0 && crashes=0 && continue
+        # Kuiwi drew the transfer screen even if the cable went away or the host declined.
+        if [ "$ran" -ge 10 ] || [ -f "$RUN/drawn" ]; then
+            starts=0
+            crashes=0
+            continue
+        fi
     fi
     crashes=$((crashes + 1))
     [ "$crashes" -lt 3 ] || { log "$APP_NAME ended $crashes times in a row"; break; }

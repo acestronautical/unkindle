@@ -1,7 +1,7 @@
 // Everything the setup page does to a Kindle's drive.
-import { applySettings } from "./drive.js";
+import { applySettings, writeVerified } from "./drive.js";
 import { MODELS } from "./models.js";
-import { matchesFile } from "./zip.js";
+import { matchesFile, requireFiles, requireKuiwi } from "./zip.js";
 
 export const MIN_FIRMWARE = "5.12.2.2";
 // Its libraries changed type here, so apps that use them need another build before it.
@@ -107,6 +107,8 @@ export function unreadable(counts, app) {
 /** Reasons this Kindle cannot run Unkindle, in words for its owner. */
 export function problems(check) {
   const found = [];
+  if (check.mtp === "yes") found.push("This Kindle uses MTP. The setup page needs a USB drive for installation and recovery.");
+  if (check.neon === "no") found.push("This Kindle does not report the ARM NEON instructions required by this build.");
   if (!atLeast(check.firmware || "0", MIN_FIRMWARE)) {
     found.push(`Unkindle needs firmware ${MIN_FIRMWARE} or later. This Kindle has ${check.firmware || "an unknown version"}.`);
   }
@@ -148,6 +150,8 @@ APP_RESTART_CODES=""
  * `choice`: { app, strip, network, bluetooth, every, custom }. `files`: { unkindle, app } from readZip.
  */
 export async function install(drive, choice, files, progress) {
+  requireFiles(files.unkindle, ["unkindle/autostart.sh", "unkindle/unkindle.conf", "unkindle/unkindle.sh"]);
+  if (choice.app === "kuiwi") requireKuiwi(files.app || []);
   const folder = APPS[choice.app]?.folder;
   const jobs = [
     ...files.unkindle.filter((f) => f.path !== "unkindle/unkindle.conf"),
@@ -170,17 +174,17 @@ export async function install(drive, choice, files, progress) {
     step("Checking");
   }
   const template = new TextDecoder().decode(await (await find(files.unkindle, "unkindle/unkindle.conf")).read());
-  await drive.write("unkindle/unkindle.conf", applySettings(template, {
+  await writeVerified(drive, "unkindle/unkindle.conf", applySettings(template, {
     app: choice.app,
     strip: choice.strip,
     network: choice.network,
     also_stop: choice.bluetooth ? "" : "btfd",
   }));
-  if (choice.app === "custom") await drive.write("unkindle/apps/custom.sh", customApp(choice.custom));
+  if (choice.app === "custom") await writeVerified(drive, "unkindle/apps/custom.sh", customApp(choice.custom));
   await drive.remove("unkindle/failed-starts");
   await drive.remove("unkindle/start-once");
   if (!choice.every) await drive.write("unkindle/start-once", "");
-  await drive.write("emergency.sh", await (await find(files.unkindle, "unkindle/autostart.sh")).read());
+  await writeVerified(drive, "emergency.sh", await (await find(files.unkindle, "unkindle/autostart.sh")).read());
   await drive.remove(CHECK_FILE);
 }
 

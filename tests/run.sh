@@ -193,7 +193,29 @@ check 'closing the app without a cable starts it again' '[ "$(grep -c "^chpst" "
 }
 
 test_cable() {
+cable 0
+fresh '[ -e closed ] && exit 5; : >closed; : >"$UNKINDLE_RUN/drawn"; exit 0'
+launch
+check 'a quick Connect after unplug leaves all three crash retries available' \
+    '[ "$(grep -c "^chpst" "$CALLS")" -eq 4 ]'
 cable 1
+export UNKINDLE_GADGETS="$tmp/gadgets"
+mkdir -p "$UNKINDLE_GADGETS/mtpgadget"
+fresh '[ -e closed ] && exit 5; : >closed; exit 0'
+launch
+check 'MTP keeps the user store mounted and returns to the app' \
+    'grep -q "MTP configured" "$UNKINDLE_US/unkindle/unkindle.log" && ! grep -qE "userstoreReadyToUnMount|usbConfigured|blanket unload usb" "$CALLS" &&
+        [ "$(grep -c "^chpst" "$CALLS")" -eq 3 ]'
+rmdir "$UNKINDLE_GADGETS/mtpgadget"
+for function_name in ffs.mtp mtp.usb0; do
+    mkdir -p "$UNKINDLE_GADGETS/reader/functions/$function_name"
+    fresh '[ -e closed ] && exit 5; : >closed; exit 0'
+    launch
+    check "$function_name under a different gadget name also prevents exporting the drive" \
+        'grep -q "MTP configured" "$UNKINDLE_US/unkindle/unkindle.log" && ! grep -qE "userstoreReadyToUnMount|usbConfigured|blanket unload usb" "$CALLS"'
+    rmdir "$UNKINDLE_GADGETS/reader/functions/$function_name"
+done
+mkdir -p "$UNKINDLE_GADGETS/reader/functions/ffs.adb"
 fresh '[ -e closed ] && exit 5; : >closed; exit 0'
 launch
 check 'with a charger the app is not left waiting for a computer' \

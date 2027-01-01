@@ -1,9 +1,17 @@
 // Everything the setup page does to a Kobo's drive. A Kobo needs no jailbreak: it unpacks .kobo/KoboRoot.tgz when it starts.
-import { applySettings } from "./drive.js";
-import { matchesFile } from "./zip.js";
+import { applySettings, writeVerified } from "./drive.js";
+import { matchesFile, requireFiles, requireKuiwi } from "./zip.js";
 
-// By the end of .kobo/version, from FBInk's fbink_device_id.c. Only those that somebody has tried.
-const MODELS = { 388: "Kobo Libra 2" };
+// The end of .kobo/version, from FBInk's fbink.h. Recognition does not imply support.
+const MODELS = {
+  300: "Touch A", 310: "Touch A/B", 320: "Touch C", 330: "Glo", 340: "Mini",
+  350: "Aura HD", 360: "Aura", 370: "Aura H2O", 371: "Glo HD", 372: "Touch 2.0",
+  373: "Aura One", 374: "Aura H2O Edition 2", 375: "Aura Edition 2", 376: "Clara HD",
+  377: "Forma", 378: "Aura H2O Edition 2 (rev. 2)", 379: "Aura Edition 2 (rev. 2)",
+  380: "Forma 32GB", 381: "Aura One Limited Edition", 382: "Nia", 383: "Sage",
+  384: "Libra H2O", 386: "Clara 2E", 387: "Elipsa", 388: "Libra 2", 389: "Elipsa 2E",
+  390: "Libra Colour", 391: "Clara BW", 393: "Clara Colour", 395: "Clara BW (TPV)",
+};
 const HOME = ".adds/unkindle";
 const APP = ".adds/kuiwi";
 const UPDATE = ".kobo/KoboRoot.tgz";
@@ -21,7 +29,9 @@ export async function inspect(drive) {
   const parts = version.trim().split(",");
   const id = Number((parts[5] || "").slice(-3));
   return {
-    model: MODELS[id] || null,
+    model: MODELS[id] ? `Kobo ${MODELS[id]}` : null,
+    tested: id === 388,
+    unsupportedDisplay: id === 383 || id === 387,
     id,
     firmware: parts[2] || null,
     installed: await drive.exists(START),
@@ -33,6 +43,8 @@ export async function inspect(drive) {
 
 /** What goes where. `files`: { unkindle, app } from readZip. */
 export function plan(files) {
+  requireFiles(files.unkindle, ["KoboRoot.tgz", "unkindle/start.sh", "unkindle/unkindle.conf", "unkindle/unkindle.sh"]);
+  requireKuiwi(files.app || []);
   const one = (file, path) => ({ path, size: file.size, crc: file.crc, read: file.read });
   const jobs = [];
   let start, update;
@@ -42,7 +54,6 @@ export function plan(files) {
     else if (file.path.startsWith("unkindle/")) jobs.push(one(file, `.adds/${file.path}`));
   }
   for (const file of files.app) if (file.path.startsWith("kuiwi/")) jobs.push(one(file, `.adds/${file.path}`));
-  if (!start || !update || !jobs.some((job) => job.path === `${APP}/kuiwi-start`)) throw new Error("The download is not complete.");
   // In this order, so that nothing starts before all of it is there.
   return { jobs, start, update };
 }
@@ -50,6 +61,7 @@ export function plan(files) {
 /** Copies everything, reads it back, and only then has the Kobo start it. `choice`: { stock_wifi }. */
 export async function install(drive, choice, files, progress) {
   const { jobs, start, update } = plan(files);
+  if (await drive.exists(UPDATE)) throw new Error("A Kobo update is already waiting. Restart your Kobo before trying again.");
   await drive.remove(START);
   let done = 0;
   const all = jobs.length + 2;
@@ -68,12 +80,18 @@ export async function install(drive, choice, files, progress) {
   };
   for (const job of jobs) await copy(job);
   for (const job of jobs) await check(job);
-  await drive.write(SETTINGS, applySettings(await drive.text(SETTINGS), { stock_wifi: choice.stock_wifi }));
+  await writeVerified(drive, SETTINGS, applySettings(await drive.text(SETTINGS), { stock_wifi: choice.stock_wifi }));
   await drive.remove(`${HOME}/failed-starts`);
   await drive.remove(`${HOME}/stock-once`);
-  for (const job of [start, update]) {
-    await copy(job);
-    await check(job);
+  try {
+    for (const job of [start, update]) {
+      await copy(job);
+      await check(job);
+    }
+  } catch (error) {
+    await drive.remove(START);
+    await drive.remove(UPDATE);
+    throw error;
   }
 }
 

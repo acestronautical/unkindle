@@ -104,31 +104,135 @@ unload() { grep -q "^$1 " "$PROC/modules" && rmmod "$1"; }
 usb_off() {
     unload g_file_storage
     unload g_mass_storage
+    if grep -qE '^(g_file_storage|g_mass_storage) ' "$PROC/modules"; then
+        log "storage driver still active; refusing to remount"
+        sync
+        reboot
+        exit 1
+    fi
+    [ "$loaded_arc" = yes ] && unload arcotg_udc
     unload usb_f_mass_storage
     unload libcomposite
     unload configfs
     sleep 1
 }
 
+start_storage() {
+    loaded_arc=no
+    legacy=no
+    if [ -s "$DRIVERS/$PLATFORM/g_mass_storage.ko" ]; then
+        storage="$DRIVERS/$PLATFORM/g_mass_storage.ko"
+    else
+        storage="$gadgets/g_file_storage.ko"
+        # Older Kobo kernels use different descriptor names, even for the same module filename.
+        if tr '\000' '\n' <"$storage" | grep -qx 'parmtype=vendor_id:charp'; then
+            legacy=yes
+            if [ "$PLATFORM" != mx6sl-ntx ] && [ -s "$gadgets/arcotg_udc.ko" ] && ! grep -q '^arcotg_udc ' "$PROC/modules"; then
+                load "$gadgets/arcotg_udc.ko" || return 1
+                loaded_arc=yes
+                sleep 2
+            fi
+            load "$storage" "file=$DRIVE" stall=1 removable=1 vendor=0x2237 "product=$product" vendor_id=Kobo \
+                "product_id=eReader-${firmware:-4.38.0}" "SN=${serial:-N000000000000}"
+            return
+        fi
+        load "$gadgets/configfs.ko"
+        load "$gadgets/libcomposite.ko"
+        load "$gadgets/usb_f_mass_storage.ko"
+    fi
+    load "$storage" "file=$DRIVE" stall=0 removable=1 idVendor=0x2237 "idProduct=$product" iManufacturer=Kobo \
+        "iProduct=eReader-${firmware:-4.38.0}" "iSerialNumber=${serial:-N000000000000}"
+}
+
 mount_drive() {
     dosfsck -a -w "$DRIVE" >>"$LOG" 2>&1 || dosfsck -a -w "$DRIVE" >>"$LOG" 2>&1
-    mount -t vfat -o noatime,nodiratime,shortname=mixed,utf8 "$DRIVE" "$US" && return
+    if mount -t vfat -o noatime,nodiratime,shortname=mixed,utf8 "$DRIVE" "$US"; then
+        log "the drive is back"
+        if [ -d "$HOME_DIR" ]; then
+            cp "$LOG" "$HOME_DIR/unkindle.log" || log "could not save the USB log"
+        fi
+        return 0
+    fi
     log "the drive does not come back: restarting the Kobo"
     sync
     reboot
     exit 1
 }
 
+uses_mtp() {
+    gadgets=${UNKINDLE_GADGETS:-/sys/kernel/config/usb_gadget}
+    for function_dir in "$gadgets/mtpgadget" "$gadgets"/*/functions/ffs.mtp "$gadgets"/*/functions/mtp.*; do
+        [ -d "$function_dir" ] && return 0
+    done
+    functions=${UNKINDLE_FUNCTIONS:-/sys/class/android_usb/android0/functions}
+    [ -r "$functions" ] || return 1
+    IFS= read -r selected <"$functions" || [ -n "$selected" ] || return 1
+    case ",$selected," in *,mtp,*) return 0 ;; *) return 1 ;; esac
+}
+
+# Calibre's Kobo IDs. Prefer the firmware product; some starts only have .kobo/version.
+usb_product() {
+    case "$1" in
+        trilogy|310|320) product=0x4163 ;;
+        kraken|330) product=0x4173 ;;
+        pixie|340) product=0x4183 ;;
+        dragon|350) product=0x4193 ;;
+        phoenix|360) product=0x4203 ;;
+        dahlia|370) product=0x4213 ;;
+        alyssum|371) product=0x4223 ;;
+        pika|372) product=0x4224 ;;
+        daylight|373|381) product=0x4225 ;;
+        star|375|379) product=0x4226 ;;
+        snow|374|378) product=0x4227 ;;
+        nova|376) product=0x4228 ;;
+        frost|377|380) product=0x4229 ;;
+        luna|382) product=0x4230 ;;
+        cadmus|383) product=0x4231 ;;
+        storm|384) product=0x4232 ;;
+        europa|387) product=0x4233 ;;
+        io|388) product=0x4234 ;;
+        goldfinch|386) product=0x4235 ;;
+        condor|389) product=0x4236 ;;
+        monza|monzaKobo|390) product=0x4237 ;;
+        spaColour|spaKoboColour|393) product=0x4238 ;;
+        spaBW|spaKoboBW|spaBWTPV|391|395) product=0x4239 ;;
+        *) return 1 ;;
+    esac
+}
+
+if ! usb_product "$PRODUCT"; then
+    product=unknown
+    model=$(cut -s -d, -f6 "$US/.kobo/version" 2>/dev/null | tr -d '\r')
+    case "$model" in
+        00000000-0000-0000-0000-000000000[0-9][0-9][0-9]) usb_product "${model#00000000-0000-0000-0000-000000000}" ;;
+    esac
+    [ "$product" != unknown ] || log "unknown Kobo USB identity; keeping the drive mounted"
+fi
+export UNKINDLE_USB_PRODUCT="$product"
+
 # Lets a computer have the drive, and returns once it has given it back. Returns 1 if none took it, as with a charger. The steps
 # are those of Kobo's own script, and of KOReader's.
 share_drive() {
+    [ "$product" != unknown ] || return 1
+    if uses_mtp; then
+        log "MTP configured; not sharing a disk"
+        return 1
+    fi
+    gadgets="$DRIVERS/$PLATFORM/usb/gadget"
+    if [ ! -s "$DRIVERS/$PLATFORM/g_mass_storage.ko" ] && [ ! -s "$gadgets/g_file_storage.ko" ]; then
+        log "no USB storage driver; keeping the drive mounted"
+        return 1
+    fi
+    if grep -qE '^(g_file_storage|g_mass_storage) ' "$PROC/modules"; then
+        log "another USB storage driver is already active"
+        return 1
+    fi
     # An app that gets this far has started well.
     rm -f "$HOME_DIR/failed-starts"
     version=$(cat "$US/.kobo/version" 2>/dev/null)
     serial=$(echo "$version" | cut -d, -f1)
     firmware=$(echo "$version" | cut -d, -f3)
     DRIVE=$(sed -n "s|^\([^ ]*\) $US .*|\1|p" "$PROC/mounts")
-    gadgets="$DRIVERS/$PLATFORM/usb/gadget"
     cp "$LOG" "$HOME_DIR/unkindle.log" 2>/dev/null
     cd / || return 1
     sync
@@ -137,27 +241,19 @@ share_drive() {
         return 1
     fi
     log "sharing the drive"
-    storage="$gadgets/g_file_storage.ko"
-    [ -e "$DRIVERS/$PLATFORM/g_mass_storage.ko" ] && storage="$DRIVERS/$PLATFORM/g_mass_storage.ko"
-    load "$gadgets/configfs.ko"
-    load "$gadgets/libcomposite.ko"
-    load "$gadgets/usb_f_mass_storage.ko"
-    # What each model says it is, by which Calibre knows it.
-    case "$PRODUCT" in
-        daylight) product=0x4225 ;;
-        star) product=0x4226 ;;
-        snow) product=0x4227 ;;
-        nova) product=0x4228 ;;
-        frost) product=0x4229 ;;
-        luna) product=0x4230 ;;
-        storm) product=0x4232 ;;
-        goldfinch) product=0x4235 ;;
-        *) product=0x4234 ;;
-    esac
-    load "$storage" "file=$DRIVE" stall=0 removable=1 idVendor=0x2237 "idProduct=$product" iManufacturer=Kobo \
-        "iProduct=eReader-${firmware:-4.38.0}" "iSerialNumber=${serial:-N000000000000}" 2>>"$LOG"
+    if ! start_storage 2>>"$LOG"; then
+        log "could not start the USB storage driver"
+        usb_off
+        mount_drive
+        return 1
+    fi
     waited=0
     while [ "$(usb_state)" != configured ]; do
+        # On kernels without UDC state a timeout could take a live disk away mid-copy.
+        if [ "$legacy" = yes ] && [ ! -d "$UDC" ]; then
+            log "no UDC class; waiting for eject or unplug"
+            break
+        fi
         if [ $waited -ge 20 ] || ! cable_in; then
             log "no computer took the drive within $waited seconds"
             usb_off
@@ -167,13 +263,19 @@ share_drive() {
         sleep 1
         waited=$((waited + 1))
     done
-    log "the computer has the drive"
+    log "USB storage is available"
     "$RUN/show-picture" "$RUN/connected" 2>/dev/null
     # Ejecting it takes the drive out of here.
-    lun=$(find "${UNKINDLE_DEVICES:-/sys/devices}" -name file -path '*lun*' 2>/dev/null | head -n 1)
+    lun=$(find "${UNKINDLE_DEVICES:-/sys/devices}" -name file -path '*lun*' 2>/dev/null | while read -r candidate; do
+        if [ "$(cat "$candidate" 2>/dev/null)" = "$DRIVE" ]; then
+            echo "$candidate"
+            break
+        fi
+    done)
+    [ -n "$lun" ] || log "no matching USB backing file; waiting for unplug"
     away=0
     while [ $away -lt 2 ]; do
-        if [ -n "$lun" ] && [ -z "$(cat "$lun" 2>/dev/null)" ]; then
+        if [ -n "$lun" ] && backing=$(cat "$lun" 2>/dev/null) && [ -z "$backing" ]; then
             log "the computer has ejected the drive"
             break
         fi
@@ -184,7 +286,6 @@ share_drive() {
     [ $away -ge 2 ] && log "the cable is gone"
     usb_off
     mount_drive
-    log "the drive is back"
     return 0
 }
 
@@ -230,8 +331,12 @@ while [ $starts -lt 8 ]; do
             [ -f "$APP_DIR/$APP_CMD" ] && [ -f "$HOME_DIR/unkindle.sh" ] && continue
             stock "$APP_NAME or Unkindle is no longer there"
         fi
-        # Closing at once, over and over, is not someone tapping Exit.
-        [ $ran -ge 10 ] && starts=0 && crashes=0 && continue
+        # Kuiwi drew the transfer screen even if the cable went away or the host declined.
+        if [ "$ran" -ge 10 ] || [ -f "$RUN/drawn" ]; then
+            starts=0
+            crashes=0
+            continue
+        fi
     fi
     crashes=$((crashes + 1))
     [ $crashes -lt 3 ] || break
