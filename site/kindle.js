@@ -107,10 +107,10 @@ export function unreadable(counts, app) {
 /** Reasons this Kindle cannot run Unkindle, in words for its owner. */
 export function problems(check) {
   const found = [];
-  if (check.mtp === "yes") found.push("This Kindle uses MTP. The setup page needs a USB drive for installation and recovery.");
-  if (check.neon === "no") found.push("This Kindle does not report the ARM NEON instructions required by this build.");
+  if (check.mtp === "yes") found.push("This Kindle connects as a portable device instead of a USB drive. Setup needs a drive to install Unkindle or switch back.");
+  if (check.neon === "no") found.push("This Kindle’s processor is missing a feature needed to run this version of Unkindle.");
   if (!atLeast(check.firmware || "0", MIN_FIRMWARE)) {
-    found.push(`Unkindle needs firmware ${MIN_FIRMWARE} or later. This Kindle has ${check.firmware || "an unknown version"}.`);
+    found.push(`Unkindle needs Kindle software version ${MIN_FIRMWARE} or later. This Kindle has ${check.firmware || "an unknown version"}.`);
   }
   if (check.chpst !== "yes" || check.interface_job !== "yes") found.push("This Kindle's system is laid out differently from the ones Unkindle knows.");
   return found;

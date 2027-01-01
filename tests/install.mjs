@@ -88,7 +88,7 @@ test("Kobo USB identity uses the product or a recognized model, never a default 
 test("an MTP gadget rules out drive setup, not the firmware version alone", () => {
   const check = { firmware: "5.18.5", chpst: "yes", interface_job: "yes" };
   assert.deepEqual(problems(check), []);
-  assert.match(problems({ ...check, mtp: "yes" })[0], /MTP/);
+  assert.match(problems({ ...check, mtp: "yes" })[0], /portable device instead of a USB drive/);
 });
 
 test("recognized Kobo revisions keep the warning unless verified with the published app", async () => {

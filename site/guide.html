@@ -19,8 +19,8 @@
     <p>Your reader starts its original operating system. Unkindle then stops the built-in reading app and starts Kuiwi in its place. You can switch back without reinstalling the original software.</p>
     <p class="box">Setup is experimental. Charge your reader and back up important files first. If the reader doesn’t start normally, follow the <a href="#recovery">recovery steps</a>.</p>
     <h2>Before you plug in</h2>
-    <p><strong>Kindle:</strong> setup has been tested on Oasis 3 and Voyage. You need a <a href="https://kindlemodding.org/jailbreaking/">jailbroken Kindle</a> with firmware 5.12.2.2 or later. Turn off its passcode. Amazon’s software can use Wi-Fi before Unkindle starts. To stay offline during startup, turn on airplane mode before restarting.</p>
-    <p><strong>Kobo:</strong> no jailbreak needed. The published setup has been tested on Libra 2. Finish any pending firmware update first. Do not use Kuiwi on Sage or the original Elipsa: their screens need another driver.</p>
+    <p><strong>Kindle:</strong> setup has been tested on Oasis 3 and Voyage. You need a <a href="https://kindlemodding.org/jailbreaking/">jailbroken Kindle</a> running software version 5.12.2.2 or later. Turn off its passcode. Amazon’s software can use Wi-Fi before Unkindle starts. To stay offline during startup, turn on airplane mode before restarting.</p>
+    <p><strong>Kobo:</strong> no jailbreak needed. The published setup has been tested on Libra 2. Finish any pending software update first. Kuiwi doesn’t work with the screens on the Sage and original Elipsa. Keep Kobo’s software on those models.</p>
     <p><a href="https://github.com/acestronautical/kuiwi/blob/main/docs/hardware.md">Other models and known limitations</a></p>
     <h2>Connect and install</h2>
     <p>To see the steps without touching your reader, practise with a <a href="./?demo">virtual Kindle</a> or <a href="./?demo&amp;kobo">virtual Kobo</a>.</p>
@@ -30,7 +30,7 @@
       <li>On Kindle, setup may ask you to restart and reconnect. This lets it check that the jailbreak can run the startup files. If a check fails, stop and read the error before trying again.</li>
       <li>Review the choices and wait for copying to finish. Eject the drive before unplugging. Kobo restarts automatically; on Kindle follow the restart instructions in the wizard.</li>
     </ol>
-    <p><strong>No drive?</strong> Try a data cable and another port. If the reader appears only as a portable device (MTP), this installer cannot use it, even if Calibre can. Do not point setup at a local copy of the folders.</p>
+    <p><strong>Can’t find your reader?</strong> Try another USB port and a cable you’ve used to transfer files. Some readers appear in Calibre but not as a drive you can select in the browser. Setup won’t work with those readers. Don’t choose a folder copied to your computer.</p>
     <h2 id="recovery">Recovery and removal</h2>
     <p><strong>Return for one session:</strong> while Unkindle is running, press power seven times quickly. Allow a minute or two. On Kobo with page buttons, you can also hold a page button while starting. A normal restart returns to Kuiwi.</p>
     <p><strong>If the screen stays frozen:</strong> eject the drive if it’s mounted, unplug the reader and hold power for about 40 seconds. If Kuiwi crashes three times in quick succession, Unkindle brings back the original interface.</p>

@@ -113,7 +113,7 @@ function start() {
       <summary>How does it work?</summary>
       <ol>
         <li>The Kindle starts normally and loads Amazon’s interface.</li>
-        <li>Unkindle stops that interface and many background services, restricts network access with a firewall and starts your reading app.</li>
+        <li>Unkindle closes Amazon’s home screen, stops many of the programs running in the background and limits which apps can go online. Then it opens your reading app.</li>
         <li>If the app crashes, Unkindle restarts it. After three crashes in quick succession, it brings back Amazon’s interface.</li>
       </ol>
       <p>Turn on airplane mode before restarting. Amazon’s software can still use Wi-Fi before Unkindle takes over.</p>
@@ -123,9 +123,9 @@ function start() {
       <li>A <strong>jailbroken</strong> Kindle. Not jailbroken yet? Follow the
         <a href="${JAILBREAK}" target="_blank" rel="noopener">Kindle Modding guide</a> first, then come back.
         Not sure? This page can check.</li>
-      <li>Firmware <strong>${MIN_FIRMWARE} or later</strong>.</li>
+      <li>Kindle software version <strong>${MIN_FIRMWARE} or later</strong>. Setup checks this for you.</li>
       <li>A USB cable that carries data, not only power.</li>
-      <li>A Kindle that appears as a USB drive. This page cannot install or undo setup over MTP (a portable device).</li>
+      <li>When you plug it in, your Kindle needs to show up on your computer as a drive, like a USB stick.</li>
       <li>The Kindle's <strong>passcode turned off</strong>. Only Amazon's interface can ask for it.</li>
       <li>Back up important files before setup.</li>
     </ul>
@@ -166,7 +166,7 @@ function connect(back = false) {
     <ol>
       ${back ? `<li><strong>Leave Kuiwi open</strong> for now.</li>` : ""}
       <li>Wake the Kindle and plug it into this computer.</li>
-      ${back ? `<li><strong>Let the computer have the drive.</strong> In Kuiwi, ${APPS.kuiwi.close}. In Verso, tap <strong>Exit to connect to computer</strong> when it asks, or ${APPS.verso.close}. In KOReader,
+      ${back ? `<li><strong>Connect to the computer from your reading app.</strong> In Kuiwi, ${APPS.kuiwi.close}. In Verso, tap <strong>Exit to connect to computer</strong> when it asks, or ${APPS.verso.close}. In KOReader,
         ${APPS.koreader.close}.</li>` : ""}
       <li>Wait until it appears as a drive called <strong>Kindle</strong>.</li>
       <li>Click the button, choose that drive, and allow this page to change it.</li>
@@ -175,9 +175,9 @@ function connect(back = false) {
       <summary>It does not appear as a drive</summary>
       <ul>
         <li>Try another cable. Many only charge.</li>
-        <li>If you use SSH over USB, turn it off: type <kbd>;un</kbd> in the Kindle's search bar.</li>
-        <li>If Calibre sees the Kindle but the browser cannot select its drive, it may use MTP. Do not choose a local copy of its folders.</li>
+        <li>Some Kindles show up in Calibre but not as a drive. If you can’t select the Kindle drive here, this page can’t install or remove Unkindle. Don’t select a folder copied to your computer.</li>
       </ul>
+      <details><summary>Already using SSH over USB?</summary><p>Turn it off by typing <kbd>;un</kbd> in the Kindle’s search bar.</p></details>
     </details>`,
   [["Choose the Kindle", async () => {
     await pick();
@@ -199,7 +199,7 @@ async function route() {
   if (kindle.firmware && !atLeast(kindle.firmware, MIN_FIRMWARE)) {
     return show(2, `
       <h1>This Kindle's software is too old</h1>
-      <p>It has firmware ${esc(kindle.firmware)}. Unkindle needs ${MIN_FIRMWARE} or later. Nothing was changed.</p>
+      <p>Your Kindle is running version ${esc(kindle.firmware)}. Unkindle needs ${MIN_FIRMWARE} or later. Nothing was changed.</p>
       <p>Take care: updating can remove a jailbreak. Read the <a href="${JAILBREAK}" target="_blank" rel="noopener">jailbreak guide</a> first.</p>`,
     [["Choose another Kindle", () => connect()]]);
   }
@@ -217,7 +217,7 @@ function beforeCheck() {
   }
   show(2, `
     <h1>Check the jailbreak</h1>
-    <p>Found a Kindle${kindle.firmware ? ` with firmware <strong>${esc(kindle.firmware)}</strong>` : ""}.</p>
+    <p>Found a Kindle${kindle.firmware ? ` running software version <strong>${esc(kindle.firmware)}</strong>` : ""}.</p>
     <p>Next, this page puts one small test file on it. When the Kindle restarts, a working jailbreak runs that file. It notes
       which model you have and whether Unkindle can work on it, then deletes itself.</p>
     <p class="soft">The note stays on your Kindle and does not include its serial number.</p>`,
@@ -282,7 +282,7 @@ function results() {
   show(2, `
     <h1>Your Kindle is ready</h1>
     <ul class="results">
-      <li><span>✓</span><span>${esc(model || "Unknown model")}, firmware ${esc(check.firmware)}</span></li>
+      <li><span>✓</span><span>${esc(model || "Unknown model")}, software version ${esc(check.firmware)}</span></li>
       <li><span>✓</span><span>The jailbreak works</span></li>
       <li><span>✓</span><span>Amazon's software can be stopped and blocked</span></li>
     </ul>
@@ -336,7 +336,7 @@ async function choose() {
   show(3, `
     <h1 id="title"></h1>
     <div id="about">
-      <p>Kuiwi takes the place of Amazon's software. It is calm and quick, has a web browser, and reads EPUB, MOBI, AZW3, PDF and comics.
+      <p>Kuiwi opens your library instead of Amazon’s home screen. It reads EPUB, MOBI, AZW3, PDF and comics.
         You can <a href="https://acestronautical.github.io/kuiwi/demo/" target="_blank" rel="noopener">try it in your browser</a> first.</p>
       ${tried ? `<p>${tried}</p>` : ""}
     </div>
@@ -345,7 +345,7 @@ async function choose() {
       <summary>More settings</summary>
       <fieldset class="choices"><legend>Software</legend>
         ${radio("app", "kuiwi", "Kuiwi", "Recommended.")}
-        ${radio("app", "koreader", "KOReader", "Has a setting for everything, and reads almost any format.")}
+        ${radio("app", "koreader", "KOReader", "Detailed settings for page layout and navigation.")}
         ${radio("app", "verso", "Verso", "Simple. Reads EPUB, PDF and comics, not MOBI or AZW3.")}
         ${radio("app", "custom", "Something else", "Another program you have already put on the Kindle.")}
       </fieldset>
@@ -493,8 +493,8 @@ function koboStart() {
     <h2>Before connecting</h2>
     <ul>
       <li>Setup has been tested on the <strong>Kobo Libra 2</strong>.</li>
-      <li>A USB data cable and a writable <strong>KOBOeReader</strong> drive.</li>
-      <li>Keep the original software on the Sage and first Elipsa. Kuiwi cannot drive their screens.</li>
+      <li>Use a cable that transfers files, not just power. After you tap <strong>Connect</strong>, look for a drive called <strong>KOBOeReader</strong> on your computer.</li>
+      <li>Keep the original software on the Sage and first Elipsa. Kuiwi doesn’t work with their screens.</li>
       <li>Back up important files before setup.</li>
     </ul>
     ${supported ? "" : `<div class="box"><p><strong>This browser cannot write to a drive.</strong> Please open this page in
@@ -545,7 +545,7 @@ function koboReady(found) {
     <h1>${found.installed ? "Unkindle is on this Kobo" : "Your Kobo is ready"}</h1>
     ${news}
     ${found.model ? `<p>${esc(found.model)}</p>` : ""}
-    ${found.unsupportedDisplay ? `<div class="box"><p><strong>Kuiwi does not support this Kobo's display controller.</strong>
+    ${found.unsupportedDisplay ? `<div class="box"><p><strong>Kuiwi doesn’t work with this Kobo’s screen.</strong>
       The screen may not update even if the app starts. Keep using Kobo's software on this model.</p></div>` :
     found.tested ? "" : `<div class="box"><p><strong>The published version is not verified on this model.</strong> If it cannot start three times
       in a row, your Kobo opens its own software again. You can undo everything here.</p></div>`}
