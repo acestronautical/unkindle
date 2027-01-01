@@ -20,11 +20,13 @@ or [virtual Kobo](https://acestronautical.github.io/unkindle/?demo&kobo) without
 
 ## Can I install it?
 
-- **Kindle:** [jailbroken](https://kindlemodding.org/jailbreaking/), firmware 5.12.2.2 or later, passcode off.
+- **Kindle:** [jailbroken](https://kindlemodding.org/jailbreaking/), passcode off. Kuiwi needs a touchscreen.
 - **Kobo:** no jailbreak needed. Finish any pending update first.
 - **Both:** use Chrome or Edge on a computer. The reader must appear as a writable USB drive.
 
-**Kindles from 2012 or earlier:** Unkindle doesn't support the models affected by
+**Untested reader?** You can try setup. Please report your model, firmware and what worked or failed.
+
+**Kindles from 2012 or earlier:** See
 [Amazon's May 2026 cutoff](https://www.amazon.com/gp/help/customer/display.html?nodeId=TRXsYxKJr4WTdsVs2P).
 Don't reset or deregister one of these readers. You won't be able to register it again.
 

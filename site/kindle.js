@@ -3,7 +3,6 @@ import { applySettings, writeVerified } from "./drive.js";
 import { MODELS } from "./models.js";
 import { matchesFile, requireFiles, requireKuiwi } from "./zip.js";
 
-export const MIN_FIRMWARE = "5.12.2.2";
 // Its libraries changed type here, so apps that use them need another build before it.
 const NEW_LIBRARIES = "5.16.3";
 // Someone has read on these with it.
@@ -109,9 +108,6 @@ export function problems(check) {
   const found = [];
   if (check.mtp === "yes") found.push("This Kindle connects as a portable device instead of a USB drive. Setup needs a drive to install Unkindle or switch back.");
   if (check.neon === "no") found.push("This Kindle’s processor is missing a feature needed to run this version of Unkindle.");
-  if (!atLeast(check.firmware || "0", MIN_FIRMWARE)) {
-    found.push(`Unkindle needs Kindle software version ${MIN_FIRMWARE} or later. This Kindle has ${check.firmware || "an unknown version"}.`);
-  }
   if (check.chpst !== "yes" || check.interface_job !== "yes") found.push("This Kindle's system is laid out differently from the ones Unkindle knows.");
   return found;
 }

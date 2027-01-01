@@ -1,6 +1,6 @@
 import { Drive } from "./drive.js";
 import {
-  APPS, MIN_FIRMWARE, appFile, atLeast, countBooks, inspect, install, kuiwiOn, modelName, sharesWifi, problems, uninstall, unreadable, writeCheck,
+  APPS, appFile, atLeast, countBooks, inspect, install, kuiwiOn, modelName, sharesWifi, problems, uninstall, unreadable, writeCheck,
 } from "./kindle.js";
 import * as kobo from "./kobo.js";
 import { readZip } from "./zip.js";
@@ -123,7 +123,7 @@ function start() {
       <li>Setup has been tested on ${isKobo ? "Kobo Libra 2" : "Kindle Oasis 3 (2019) and Kindle Voyage"}.</li>
       ${isKobo ? `<li>No jailbreak needed. Finish any pending Kobo update first.</li>
         <li>Keep the original software on the Sage and original Elipsa. Kuiwi doesn’t support their screens.</li>`
-        : `<li>You need a <a href="${JAILBREAK}" target="_blank" rel="noopener">jailbroken Kindle</a> running firmware <strong>${MIN_FIRMWARE} or later</strong>. Setup checks both.</li>
+        : `<li>You need a <a href="${JAILBREAK}" target="_blank" rel="noopener">jailbroken Kindle</a>. You can run the checks even if your model isn’t listed.</li>
         <li>Turn off the <strong>passcode</strong>. Only Amazon’s interface can ask for it.</li>`}
       <li>Back up important files. Use a USB data cable so your ${brand} appears as a writable drive.</li>
     </ul>
@@ -195,13 +195,6 @@ function notInstalled() {
 async function route() {
   if (kindle.check) return results();
   if (kindle.installed) return manage();
-  if (kindle.firmware && !atLeast(kindle.firmware, MIN_FIRMWARE)) {
-    return show(2, `
-      <h1>This Kindle's software is too old</h1>
-      <p>Your Kindle is running version ${esc(kindle.firmware)}. Unkindle needs ${MIN_FIRMWARE} or later. Nothing was changed.</p>
-      <p>Take care: updating can remove a jailbreak. Read the <a href="${JAILBREAK}" target="_blank" rel="noopener">jailbreak guide</a> first.</p>`,
-    [["Choose another Kindle", () => connect()]]);
-  }
   return kindle.startup === "check" ? waitForCheck() : beforeCheck();
 }
 
@@ -267,7 +260,7 @@ function results() {
   const { check } = kindle;
   const found = problems(check);
   const model = modelName(check.model);
-  const tested = model === "Kindle Oasis 3";
+  const tested = kuiwiOn(check) === "works" && check.firmware && atLeast(check.firmware, "5.12.2.2");
   if (found.length) {
     return show(2, `
       <h1>Unkindle will not work on this Kindle</h1>
@@ -279,13 +272,13 @@ function results() {
     }]]);
   }
   show(2, `
-    <h1>Your Kindle is ready</h1>
+    <h1>Your Kindle passed the checks</h1>
     <ul class="results">
-      <li><span>✓</span><span>${esc(model || "Unknown model")}, software version ${esc(check.firmware)}</span></li>
+      <li><span>✓</span><span>${esc(model || "Unknown model")}, software version ${esc(check.firmware || "unknown")}</span></li>
       <li><span>✓</span><span>The jailbreak works</span></li>
       <li><span>✓</span><span>Amazon's software can be stopped and blocked</span></li>
     </ul>
-    ${tested ? "" : `<div class="box"><p>This Kindle passed the checks, but installation hasn’t been verified on this model yet.</p></div>`}
+    ${tested ? "" : `<div class="box"><p>This model or software version is unverified. Kuiwi needs a touchscreen and may not start. Read the <a href="guide.html#recovery" target="_blank" rel="noopener">recovery steps</a> before continuing. Please tell me how it goes, even if it works.</p></div>`}
     ${check.passcode === "yes" ? `<div class="box warn"><p><strong>Turn off the passcode before you restart.</strong> On the Kindle, go to
       Settings, then Device Options, then Device Passcode. Unkindle does not start while one is set.</p></div>` : ""}`,
   [["Continue", choose, "main"]]);

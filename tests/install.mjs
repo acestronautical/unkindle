@@ -85,6 +85,16 @@ test("Kobo USB identity uses the product or a recognized model, never a default 
   assert.equal(identify("new", uuid + "999"), "unknown");
 });
 
+test("untested Kindles can proceed on older or unknown firmware unless a required capability fails", () => {
+  for (const firmware of ["5.6.1.1", "5.3.7.3", ""]) {
+    const check = { firmware, chpst: "yes", interface_job: "yes", neon: "yes" };
+    assert.deepEqual(problems(check), []);
+    for (const missing of ["chpst", "interface_job", "neon"]) {
+      assert.equal(problems({ ...check, [missing]: "no" }).length, 1);
+    }
+  }
+});
+
 test("an MTP gadget rules out drive setup, not the firmware version alone", () => {
   const check = { firmware: "5.18.5", chpst: "yes", interface_job: "yes" };
   assert.deepEqual(problems(check), []);
