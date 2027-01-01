@@ -13,9 +13,8 @@ Use Chrome or Edge on a computer. Read the [setup and recovery guide](https://ac
 or practise with a [virtual Kindle](https://acestronautical.github.io/unkindle/?demo) or
 [virtual Kobo](https://acestronautical.github.io/unkindle/?demo&kobo). These practice runs use browser storage, not a real reader.
 
-> [!WARNING]
-> Installation is experimental. A failed installation can prevent your reader from starting.
-> Back up important files and read [how to switch back](#if-something-goes-wrong) first.
+Setup is experimental. Back up important files first. If your reader doesn't start normally,
+see [how to switch back](#if-something-goes-wrong).
 
 ## Can I install it?
 

@@ -127,7 +127,7 @@ function start() {
       <li>A USB cable that carries data, not only power.</li>
       <li>A Kindle that appears as a USB drive. This page cannot install or undo setup over MTP (a portable device).</li>
       <li>The Kindle's <strong>passcode turned off</strong>. Only Amazon's interface can ask for it.</li>
-      <li>A copy of any books you would hate to lose.</li>
+      <li>Back up important files before setup.</li>
     </ul>
     ${supported ? "" : `
       <div class="box">
@@ -136,7 +136,8 @@ function start() {
         <p>Or do it by hand: unzip one of these, and copy what is inside to the top of the Kindle's drive.
           <a href="files/by-hand-kuiwi.zip">With Kuiwi</a></p>
       </div>`}
-    <label class="check"><input type="checkbox" id="agree"><span>This is only tested on an Oasis 3 and a Voyage, and I know it could stop my Kindle from working</span></label>`,
+    <p>Setup has been tested on the Kindle Oasis 3 and Voyage. If your Kindle doesn’t start normally, see <a href="guide.html#recovery" target="_blank" rel="noopener">how to switch back</a>.</p>
+    <label class="check"><input type="checkbox" id="agree"><span>I understand that setup is experimental and changes how my Kindle starts.</span></label>`,
   supported ? [["Set up a Kindle", () => connect(), "main"], ["Uninstall Unkindle", () => connect(true)]] : []);
   onBrand();
   const button = $(".buttons button");
@@ -285,8 +286,7 @@ function results() {
       <li><span>✓</span><span>The jailbreak works</span></li>
       <li><span>✓</span><span>Amazon's software can be stopped and blocked</span></li>
     </ul>
-    ${tested ? "" : `<div class="box warn"><p><strong>You would be one of the first to try this model.</strong> The checks passed,
-      but nobody has reported a successful installation yet.</p></div>`}
+    ${tested ? "" : `<div class="box"><p>This Kindle passed the checks, but installation hasn’t been verified on this model yet.</p></div>`}
     ${check.passcode === "yes" ? `<div class="box warn"><p><strong>Turn off the passcode before you restart.</strong> On the Kindle, go to
       Settings, then Device Options, then Device Passcode. Unkindle does not start while one is set.</p></div>` : ""}`,
   [["Continue", choose, "main"]]);
@@ -495,11 +495,12 @@ function koboStart() {
       <li>Setup has been tested on the <strong>Kobo Libra 2</strong>.</li>
       <li>A USB data cable and a writable <strong>KOBOeReader</strong> drive.</li>
       <li>Keep the original software on the Sage and first Elipsa. Kuiwi cannot drive their screens.</li>
-      <li>A copy of your books on a computer, just in case.</li>
+      <li>Back up important files before setup.</li>
     </ul>
     ${supported ? "" : `<div class="box"><p><strong>This browser cannot write to a drive.</strong> Please open this page in
       <strong>Chrome</strong> or <strong>Edge</strong> on a computer.</p></div>`}
-    <label class="check"><input type="checkbox" id="agree"><span>This is new, and I know it could stop my Kobo from working</span></label>`,
+    <p>If your Kobo doesn’t start normally, see <a href="guide.html#recovery" target="_blank" rel="noopener">how to switch back</a>.</p>
+    <label class="check"><input type="checkbox" id="agree"><span>I understand that setup is experimental and changes how my Kobo starts.</span></label>`,
   supported ? [["Set up my Kobo", koboConnect, "main"], ["Undo it", koboConnect]] : []);
   onBrand();
   if (!supported) return;
