@@ -177,7 +177,7 @@ function connect(back = false) {
         <li>Try another cable. Many only charge.</li>
         <li>Some Kindles show up in Calibre but not as a drive. If you can’t select the Kindle drive here, this page can’t install or remove Unkindle. Don’t select a folder copied to your computer.</li>
       </ul>
-      <details><summary>Already using SSH over USB?</summary><p>Turn it off by typing <kbd>;un</kbd> in the Kindle’s search bar.</p></details>
+      <p><a href="guide.html#usb" target="_blank" rel="noopener">More help connecting your reader</a></p>
     </details>`,
   [["Choose the Kindle", async () => {
     await pick();

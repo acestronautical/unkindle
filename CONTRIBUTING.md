@@ -84,7 +84,12 @@ was verified. A successful cable-free startup and teardown is not sufficient.
 
 ## Deploy over SSH
 
-Enable SSH under **Settings > Developer** in Kuiwi, or use the jailbreak's USBNetLite:
+SSH lets you run commands from your computer while testing changes on a Kindle.
+Normal installation and recovery don't require it. If you're changing startup scripts,
+check that you can connect before restarting the Kindle.
+
+Enable SSH under **Settings > Developer** in Kuiwi, or use the jailbreak's USBNetLite.
+The examples below use the Kindle's USB network address:
 
 ```sh
 ./deploy.sh copy   root@192.168.15.244         # install or update Unkindle
@@ -96,8 +101,9 @@ Enable SSH under **Settings > Developer** in Kuiwi, or use the jailbreak's USBNe
 ./deploy.sh ssh-on root@192.168.15.244         # start SSH with the Kindle, or ssh-off
 ```
 
-Turn on `ssh-on` while you are testing changes to how it starts, so you can still get in. Turn it off afterwards: while SSH
-is on, a USB cable connects as a network, not as a drive.
+Use `ssh-on` if you need access during startup, then `ssh-off` when you're done testing.
+While SSH over USB is active, the Kindle won't appear as a drive in the installer.
+SSH over Wi-Fi alone doesn't take over the USB connection.
 
 Both supervisors clear `drawn` before launching an app. A clean exit after Kuiwi draws its transfer screen
 is intentional even if USB sharing fails or the cable disappears. A nonzero crash still counts.

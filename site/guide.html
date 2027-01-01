@@ -30,7 +30,12 @@
       <li>On Kindle, setup may ask you to restart and reconnect. This lets it check that the jailbreak can run the startup files. If a check fails, stop and read the error before trying again.</li>
       <li>Review the choices and wait for copying to finish. Eject the drive before unplugging. Kobo restarts automatically; on Kindle follow the restart instructions in the wizard.</li>
     </ol>
-    <p><strong>Can’t find your reader?</strong> Try another USB port and a cable you’ve used to transfer files. Some readers appear in Calibre but not as a drive you can select in the browser. Setup won’t work with those readers. Don’t choose a folder copied to your computer.</p>
+    <p id="usb"><strong>Can’t find your reader?</strong> Try another USB port and a cable you’ve used to transfer files. Some readers appear in Calibre but not as a drive you can select in the browser. Setup won’t work with those readers. Don’t choose a folder copied to your computer.</p>
+    <details>
+      <summary>For developers: SSH over USB</summary>
+      <p>You don’t need SSH for setup. If you’ve enabled it over USB, the cable carries a network connection instead of showing your reader as a drive. Turn off SSH over USB and reconnect the cable. SSH over Wi-Fi is separate.</p>
+      <p>On a Kindle using USBNetLite, type <kbd>;un</kbd> in the Kindle’s search bar to switch back to file transfers if USB networking is on. For help testing startup changes, see the <a href="https://github.com/acestronautical/unkindle/blob/main/CONTRIBUTING.md#deploy-over-ssh">developer guide</a>.</p>
+    </details>
     <h2 id="recovery">Recovery and removal</h2>
     <p><strong>Return for one session:</strong> while Unkindle is running, press power seven times quickly. Allow a minute or two. On Kobo with page buttons, you can also hold a page button while starting. A normal restart returns to Kuiwi.</p>
     <p><strong>If the screen stays frozen:</strong> eject the drive if it’s mounted, unplug the reader and hold power for about 40 seconds. If Kuiwi crashes three times in quick succession, Unkindle brings back the original interface.</p>
