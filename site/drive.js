@@ -88,6 +88,37 @@ export async function writeVerified(drive, path, data) {
   }
 }
 
+const json = async (drive, path) => {
+  try {
+    return JSON.parse(await drive.text(path));
+  } catch (e) {
+    if (e instanceof SyntaxError) return null;
+    throw e;
+  }
+};
+
+/** What the Kuiwi in this folder does online by itself, or will once it starts. */
+export async function readChoices(drive, folder) {
+  const waiting = await json(drive, `${folder}/setup.json`);
+  const settings = await json(drive, `${folder}/data/settings.json`);
+  return {
+    updates: (waiting?.check_updates ?? settings?.updates?.check) === true,
+    clock: (waiting?.auto_time ?? settings?.auto_time) === true,
+  };
+}
+
+/** Leaves what changed for Kuiwi to take in when it starts, as its settings are its own. */
+export async function saveChoices(drive, folder, { updates, clock }) {
+  const now = await readChoices(drive, folder);
+  const changed = {
+    ...(updates !== now.updates && { check_updates: updates }),
+    ...(clock !== now.clock && { auto_time: clock }),
+  };
+  if (!Object.keys(changed).length) return;
+  const waiting = await json(drive, `${folder}/setup.json`);
+  await writeVerified(drive, `${folder}/setup.json`, JSON.stringify({ ...waiting, ...changed }));
+}
+
 /** Changes `key = value` lines in the settings file, keeping its comments. */
 export function applySettings(text, settings) {
   for (const [key, value] of Object.entries(settings)) {

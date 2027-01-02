@@ -1,5 +1,5 @@
 // Everything the setup page does to a Kindle's drive.
-import { applySettings, writeVerified } from "./drive.js";
+import { applySettings, readChoices, saveChoices, writeVerified } from "./drive.js";
 import { FIVE_WAY, MODELS, PROVISIONAL } from "./models.js";
 import { matchesFile, requireFiles, requireKuiwi } from "./zip.js";
 
@@ -88,6 +88,7 @@ export async function inspect(drive) {
       : "other",
     kuiwi: (await drive.text("kuiwi/assets/version"))?.trim() || null,
     settings: parsePairs(await drive.text("unkindle/unkindle.conf")),
+    ...await readChoices(drive, APPS.kuiwi.folder),
   };
 }
 
@@ -164,7 +165,7 @@ APP_RESTART_CODES=""
 
 /**
  * Copies Unkindle and the app, reads everything back, and only then sets it to start.
- * `choice`: { app, strip, network, bluetooth, every, custom }. `files`: { unkindle, app } from readZip.
+ * `choice`: { app, strip, network, bluetooth, updates, clock, every, custom }. `files`: { unkindle, app } from readZip.
  */
 export async function install(drive, choice, files, progress) {
   requireFiles(files.unkindle, ["unkindle/autostart.sh", "unkindle/unkindle.conf", "unkindle/unkindle.sh"]);
@@ -197,6 +198,7 @@ export async function install(drive, choice, files, progress) {
     network: choice.network,
     also_stop: choice.bluetooth ? "" : "btfd",
   }));
+  if (choice.app === "kuiwi") await saveChoices(drive, folder, choice);
   if (choice.app === "custom") await writeVerified(drive, "unkindle/apps/custom.sh", customApp(choice.custom));
   await drive.remove("unkindle/failed-starts");
   await drive.remove("unkindle/start-once");

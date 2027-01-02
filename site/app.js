@@ -23,7 +23,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 let drive = null;
 let kindle = null;
 const choice = {
-  app: "kuiwi", strip: "full", network: "app", bluetooth: true, every: true,
+  app: "kuiwi", strip: "full", network: "app", bluetooth: true, updates: false, clock: false, every: true,
   custom: { name: "", folder: "", command: "" },
 };
 
@@ -174,7 +174,7 @@ function review(picked, detected) {
     </details>
     <h2>Before setup</h2>
     <ul>
-      <li>Setup has been tested on ${isKobo ? "Kobo Libra 2" : "Kindle Oasis 3 (2019) and Kindle Voyage"}. Other touchscreen models are welcome. Please report what worked or where you got stuck.</li>
+      <li>Setup has been tested on ${isKobo ? "Kobo Libra 2 and Kobo Forma" : "Kindle Oasis 3 (2019) and Kindle Voyage"}. Other touchscreen models are welcome. Please report what worked or where you got stuck.</li>
       ${isKobo ? `<li>No jailbreak needed. Finish any pending Kobo update first.</li>
         <li>${newest.sunxi === "experimental" ? "Screen support for the Sage and original Elipsa is experimental." : "Keep the original software on the Sage and original Elipsa. This build doesn’t support their screens."}</li>`
         : `<li>You need a <a href="${JAILBREAK}" target="_blank" rel="noopener">jailbroken Kindle</a>. You can run the checks even if your model isn’t listed.</li>
@@ -211,6 +211,8 @@ async function pick(picked) {
   }
   drive = picked;
   kindle = found;
+  // An update leaves these as they are, unless someone changes them.
+  ({ updates: choice.updates, clock: choice.clock } = found);
   await route();
   return true;
 }
@@ -378,6 +380,14 @@ function removed() {
 const radio = (name, value, title, note) => `
   <label><input type="radio" name="${name}" value="${value}"${choice[name] === value ? " checked" : ""}><span>${title}</span><small>${note}</small></label>`;
 
+const onlineBoxes = ({ updates, clock }) => `
+  <div id="for-kuiwi">
+    <label class="check"><input type="checkbox" id="updates"${updates ? " checked" : ""}><span>Let Kuiwi check for updates</span>
+      <small>Off unless you turn it on. Checks once a day on Wi-Fi and asks before installing.</small></label>
+    <label class="check"><input type="checkbox" id="clock"${clock ? " checked" : ""}><span>Let Kuiwi set the clock</span>
+      <small>Off unless you turn it on. Asks a public time server once a day on Wi-Fi.</small></label>
+  </div>`;
+
 async function choose() {
   const books = await countBooks(drive);
   const shares = sharesWifi(kindle.check);
@@ -417,6 +427,7 @@ async function choose() {
         ${radio("network", "app", "Only for your new software", shares ? "It opens once Amazon's software is closed. Not with “Only the interface” above." : "For its own downloads and syncing. Amazon's is blocked.")}
         ${radio("network", "off", "Off for everything", "Wi-Fi stays off.")}
       </fieldset>
+      ${onlineBoxes(choice)}
       <label class="check"><input type="checkbox" id="bluetooth"${choice.bluetooth ? " checked" : ""}><span>Keep Bluetooth</span>
         <small>For page-turn remotes. Pair them in Amazon's interface first.</small></label>
       <label class="check"><input type="checkbox" id="every"${choice.every ? " checked" : ""}><span>Start every time the Kindle starts</span>
@@ -426,6 +437,8 @@ async function choose() {
   [["Install", async () => {
     for (const name of ["app", "strip", "network"]) choice[name] = $(`[name=${name}]:checked`).value;
     choice.bluetooth = $("#bluetooth").checked;
+    choice.updates = $("#updates").checked;
+    choice.clock = $("#clock").checked;
     choice.every = $("#every").checked;
     if (choice.app === "custom") {
       for (const field of ["name", "folder", "command"]) choice.custom[field] = $(`#${field}`).value.trim();
@@ -443,7 +456,7 @@ async function choose() {
   const update = () => {
     const app = $("[name=app]:checked").value;
     $("#custom").hidden = app !== "custom";
-    $("#about").hidden = app !== "kuiwi";
+    $("#about").hidden = $("#for-kuiwi").hidden = app !== "kuiwi";
     $("#title").textContent = `Install ${APPS[app]?.name ?? "something else"}`;
     // Kuiwi joins networks itself.
     if ($("#joining")) $("#joining").hidden = app === "kuiwi";
@@ -521,7 +534,7 @@ function feedback(model) {
     ${model?.startsWith("Kobo Aura One") ? "<p>If Auto is available, turn it on and try a darker room. Does brightness adjust without flickering?</p>" : ""}
     ${["Kobo Sage", "Kobo Clara 2E", "Kobo Elipsa 2E", "Kobo Libra Colour", "Kobo Clara Colour", "Kobo Clara BW", "Kobo Clara BW (TPV)"].includes(model) ? "<p>Does the light go completely off during sleep and return to its previous level when you wake the reader?</p>" : ""}
     ${rotation ? "<p>Turn the reader upside down and hold it still for a second. Let me know if the text flips and taps still land in the right place.</p>" : ""}
-    <p>Either answer opens a draft on GitHub with your model and software version. Review it before posting. Leave out your serial number.</p>`;
+    <p>Either answer opens a draft on GitHub with your model and software version. You need an account there. Review it before posting, and leave out your serial number.</p>`;
 }
 
 function reportButtons(send) {
@@ -547,13 +560,17 @@ If it did not work, please attach unkindle/unkindle.log and unkindle/autostart.l
 \`\`\`
 ${lines}
 \`\`\``;
-  openReport(model, worked, body);
+  openReport(model, worked, body, { firmware: check.firmware || kindle?.firmware, details: lines });
 }
 
-function openReport(model, worked, body) {
+/** What worked goes among the discussions, and what did not becomes an issue, with a form of its own. */
+function openReport(model, worked, body, { firmware, details = "" } = {}) {
   const result = worked === null ? "identification only" : worked ? "works" : "does not work";
-  const query = new URLSearchParams({ title: `[Device] ${model}: ${result}`, body, category: "device-reports" });
-  window.open(`${REPO}/discussions/new?${query}`, "_blank", "noopener");
+  const title = `[Device] ${model}: ${result}`;
+  const to = worked === false
+    ? `issues/new?${new URLSearchParams({ template: "bug.yml", title, reader: model, firmware: firmware || "", log: details })}`
+    : `discussions/new?${new URLSearchParams({ category: "show-and-tell", title, body })}`;
+  window.open(`${REPO}/${to}`, "_blank", "noopener");
 }
 
 // ---- Kobo ----
@@ -620,10 +637,11 @@ function koboReady(found) {
       <summary>More settings</summary>
       <label class="check"><input type="checkbox" id="wifi"${blocked ? " checked" : ""}><span>Keep Kobo's own software offline</span>
         <small>Untick this if you still want to buy or borrow books from Kobo now and then.</small></label>
+      ${onlineBoxes(found)}
     </details>`}
     ${found.installed ? `<label class="check"><input type="checkbox" id="apps"><span>When uninstalling, delete Kuiwi too</span>
       <small>This also deletes your highlights, notes and reading positions.</small></label>` : ""}`,
-  [unsupported ? ["Back", start] : [button, () => koboCopy({ stock_wifi: $("#wifi").checked ? "off" : "on" }, found), "main"],
+  [unsupported ? ["Back", start] : [button, () => koboCopy({ stock_wifi: $("#wifi").checked ? "off" : "on", updates: $("#updates").checked, clock: $("#clock").checked }, found), "main"],
     ...(found.installed ? [["Uninstall Unkindle", async () => {
       await kobo.uninstall(drive, { apps: $("#apps").checked });
       show(5, `
@@ -686,7 +704,7 @@ function koboReport(found, worked, stopped = false) {
 ${stopped ? "Where did setup stop? What message did you see?" : "Did the library appear? Did taps open the right book and pages refresh?"}
 ${checkEdges ? "\nWas the page number visible? Did taps near all four corners land correctly in portrait and landscape?\n" : ""}
 
-What else did you try (sleep and wake, page buttons, Wi-Fi or USB)? What happened?`);
+What else did you try (sleep and wake, page buttons, Wi-Fi or USB)? What happened?`, { firmware: found.firmware });
 }
 
 if (offerKobo && !demo && brand === "Kobo" && new URLSearchParams(location.search).has("tolino") && "showDirectoryPicker" in window) {

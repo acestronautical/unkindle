@@ -1,11 +1,9 @@
 # Unkindle
 
-**Choose what starts on your Kindle or Kobo.** Unkindle lets you replace the stock home screen
-with [Kuiwi](https://acestronautical.github.io/kuiwi/). Go straight to your library without a shop,
-ads or a subscription.
+**Choose what starts on your Kindle or Kobo.** Unkindle opens [Kuiwi](https://acestronautical.github.io/kuiwi/)
+instead of the stock home screen: your library, without a shop, ads or a subscription.
 
-Set it up from a browser on your computer, then unplug and read offline.
-The original software stays installed, so you can switch back.
+Set it up from a browser on your computer. The original software stays installed, so you can switch back.
 
 [Open setup](https://acestronautical.github.io/unkindle/) · [Setup and recovery guide](https://acestronautical.github.io/unkindle/guide.html) · [Try Kuiwi](https://acestronautical.github.io/kuiwi/demo/)
 
@@ -20,47 +18,29 @@ or [virtual Kobo](https://acestronautical.github.io/unkindle/?demo&kobo) without
 
 ## Can I install it?
 
-For a **Tolino Vision Color, Shine 5 or Shine Color**, use the
-[read-only model check](https://acestronautical.github.io/unkindle/?tolino&kobo).
-It offers a draft device report, not an installation. Tolino firmware uses
-a different startup package from the one Unkindle builds for Kobo.
-
-- **Kindle:** [jailbroken](https://kindlemodding.org/jailbreaking/), passcode off. Kuiwi needs a touchscreen.
+- **Kindle:** [jailbroken](https://kindlemodding.org/jailbreaking/), touchscreen, passcode off.
 - **Kobo:** no jailbreak needed. Finish any pending update first.
 - **Both:** use Chrome or Edge on a computer. The reader must appear as a writable USB drive.
 
-Optionally **Check compatibility before connecting** by model, generation, codename or short model code. Click **Choose your reader** and select the drive itself. Setup detects Kindle or Kobo locally before asking for write access. If only the Kindle folders match, confirm the drive first. Recognized Tolinos stay read-only. Older Tolinos with a `.tolino` folder can submit an owner-identified model, not an automatic model match.
+Tested on **Kindle Oasis 3 (2019), Kindle Voyage, Kobo Libra 2 and Kobo Forma**. Other models may work.
+Check the [hardware notes](https://github.com/acestronautical/kuiwi/blob/main/docs/hardware.md) for yours, and please
+[tell me how it went](https://github.com/acestronautical/unkindle/discussions/new?category=show-and-tell&title=%5BDevice%5D%20&body=-%20Reader%3A%0A-%20Firmware%3A%0A-%20Kuiwi%20version%3A%0A%0AWhat%20worked%2C%20what%20failed%20and%20where%20setup%20stopped%20%28if%20applicable%29%3A%0A%0A%0ALeave%20out%20your%20serial%20number%20and%20anything%20else%20private.%0A), even if it worked.
 
-Basic 6 and Paperwhite 7 names are provisional, not confirmation that the display or USB mode works. Kindle Keyboard and Kindle 4 cannot use this installer, even though Kuiwi now has experimental five-way navigation.
-
-**Untested reader?** You can try setup. Please report your model, firmware and what worked or failed.
-
-**Kindles from 2012 or earlier:** See
-[Amazon's May 2026 cutoff](https://www.amazon.com/gp/help/customer/display.html?nodeId=TRXsYxKJr4WTdsVs2P).
-Don't reset or deregister one of these readers. You won't be able to register it again.
-
-| Reader | Status |
-|---|---|
-| Kindle Oasis 3 (2019), Kindle Voyage, Kobo Libra 2 | Tested with the published installer |
-| Kobo Forma 32 GB | Tested with a development build, not the published installer |
-| Kobo Mini | Experimental: offline reading tested on USB power only |
-| Kindle Oasis 2, Paperwhite 3 and 4 | Not yet tested |
-| Kobo Sage and original Kobo Elipsa | Experimental screen support. Setup only offers installation or updates with a compatible build. This restriction does not apply to Elipsa 2E. |
-| Other models | See the [hardware inventory](https://github.com/acestronautical/kuiwi/blob/main/docs/hardware.md) for model-specific limitations |
+**Kindle from 2012 or earlier?** Don't reset or deregister it.
+[You can't register it again.](https://www.amazon.com/gp/help/customer/display.html?nodeId=TRXsYxKJr4WTdsVs2P)
 
 <p>
   <img src="site/choose-drive.png" width="48%" alt="Connect: choose the Kindle drive itself">
   <img src="site/review-kobo.png" width="48%" alt="Review: check the Kobo settings before choosing Install">
 </p>
 
-On Kindle, **More settings** also lets you choose KOReader or Verso instead of Kuiwi.
-[Share a device report](https://github.com/acestronautical/unkindle/discussions/new?category=device-reports) with your model, firmware and what worked or failed.
+Under **More settings**, you can let Kuiwi check for updates and set the clock over Wi-Fi. Both are off unless you turn them on.
+On a Kindle, you can also choose KOReader or Verso instead.
 
 ## Switch back temporarily
 
 Press the power button **seven times quickly** to use Amazon's or Kobo's original software.
-Allow a minute or two. On a Kobo with page buttons, you can also hold one during startup.
-Restart to open Kuiwi again. If you chose to try it once on Kindle, reopen setup and choose **Change or update** instead.
+Allow a minute or two. Restart to open Kuiwi again.
 
 ## If something goes wrong
 

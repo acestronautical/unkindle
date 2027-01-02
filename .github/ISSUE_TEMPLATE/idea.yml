@@ -1,0 +1,16 @@
+name: Idea
+description: Something Unkindle could do, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do?
+      description: What gets in the way today? That often helps more than how to build it.
+    validations:
+      required: true
+  - type: input
+    id: reader
+    attributes:
+      label: Reader
+      placeholder: Kobo Libra 2

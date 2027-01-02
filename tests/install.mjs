@@ -236,13 +236,13 @@ const app = [file("kuiwi/kuiwi-start", "start"), file("kuiwi/kuiwi", "reader"), 
 const devices = [
   {
     name: "Kindle", install: installKindle, root: "", start: "emergency.sh",
-    choice: { app: "kuiwi", strip: "full", network: "app", bluetooth: true, every: true },
+    choice: { app: "kuiwi", strip: "full", network: "app", bluetooth: true, updates: false, clock: false, every: true },
     unkindle: [file("unkindle/autostart.sh", "boot"), file("unkindle/unkindle.sh", "run"), file("unkindle/unkindle.conf", "# Keep\napp =\nstrip =\nnetwork =\nalso_stop =")],
     settings: "# Keep\napp = kuiwi\nstrip = full\nnetwork = app\nalso_stop =",
   },
   {
     name: "Kobo", install: installKobo, root: ".adds/", start: ".adds/unkindle/start.sh",
-    choice: { stock_wifi: "off" },
+    choice: { stock_wifi: "off", updates: false, clock: false },
     unkindle: [file("unkindle/start.sh", "boot"), file("unkindle/unkindle.sh", "run"), file("KoboRoot.tgz", "update"), file("unkindle/unkindle.conf", "# Keep\nstock_wifi = on")],
     settings: "# Keep\nstock_wifi = off",
   },
@@ -257,7 +257,7 @@ for (const { name, install, root, start, choice, unkindle, settings } of devices
       exists: (path) => files.has(path),
       hasFolder: (path) => files.has(path),
       read: (path) => files.get(path),
-      text: (path) => files.has(path) ? new TextDecoder().decode(files.get(path)) : null,
+      text: (path) => !files.has(path) ? null : typeof files.get(path) === "string" ? files.get(path) : new TextDecoder().decode(files.get(path)),
       write: (path, data) => files.set(path, typeof data === "string" ? new TextEncoder().encode(data) : data),
       remove: (path) => files.delete(path),
     };
@@ -311,6 +311,29 @@ for (const { name, install, root, start, choice, unkindle, settings } of devices
     assert.equal(disk.read(`${root}kuiwi/data/settings.json`), "saved");
     assert.equal(disk.text(`${root}unkindle/unkindle.conf`), settings);
     assert.equal(disk.text(start), "boot");
+  });
+
+  test(`${name} hands over what Kuiwi may do online only when that changed`, async () => {
+    const [setup, saved] = [`${root}kuiwi/setup.json`, `${root}kuiwi/data/settings.json`];
+    const on = '{"updates":{"check":true},"auto_time":true,"look":1}';
+    for (const [before, waiting, updates, clock, after] of [
+      [null, null, false, false, null],
+      [null, null, true, false, '{"check_updates":true}'],
+      [null, null, false, true, '{"auto_time":true}'],
+      [on, null, true, true, null],
+      [on, null, false, true, '{"check_updates":false}'],
+      [on, '{"check_updates":false}', false, true, '{"check_updates":false}'],
+      [on, '{"check_updates":false}', false, false, '{"check_updates":false,"auto_time":false}'],
+      [null, '{"check_updates":true}', false, false, '{"check_updates":false}'],
+    ]) {
+      const disk = drive();
+      if (before) disk.write(saved, before);
+      else disk.remove(saved);
+      if (waiting) disk.write(setup, waiting);
+      await install(disk, { ...choice, updates, clock }, { app, unkindle }, () => {});
+      assert.equal(disk.text(setup), after);
+      assert.equal(disk.text(saved), before);
+    }
   });
 
   test(`${name} leaves startup disabled on a same-size copy error`, async () => {

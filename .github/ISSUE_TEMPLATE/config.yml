@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A problem while reading
+    url: https://github.com/acestronautical/kuiwi/issues/new/choose
+    about: Books, settings, syncing and updates are part of Kuiwi.
+  - name: Tell me how it went on your reader
+    url: https://github.com/acestronautical/unkindle/discussions/new?category=show-and-tell
+    about: “It worked” helps too.
+  - name: Ask a question
+    url: https://github.com/acestronautical/unkindle/discussions/new?category=q-a
+    about: For Kuiwi and Unkindle

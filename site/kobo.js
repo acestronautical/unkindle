@@ -1,5 +1,5 @@
 // Everything the setup page does to a Kobo's drive. A Kobo needs no jailbreak: it unpacks .kobo/KoboRoot.tgz when it starts.
-import { applySettings, writeVerified } from "./drive.js";
+import { applySettings, readChoices, saveChoices, writeVerified } from "./drive.js";
 import { matchesFile, requireFiles, requireKuiwi } from "./zip.js";
 
 // The end of .kobo/version, from FBInk's fbink.h. Recognition does not imply support.
@@ -67,6 +67,7 @@ export async function inspect(drive, sunxi) {
     installed: await drive.exists(START),
     version: (await drive.text(`${APP}/assets/version`))?.trim() || null,
     settings: parse(await drive.text(SETTINGS)),
+    ...await readChoices(drive, APP),
     waiting: await drive.exists(UPDATE),
   };
 }
@@ -88,7 +89,7 @@ export function plan(files) {
   return { jobs, start, update };
 }
 
-/** Copies everything, reads it back, and only then has the Kobo start it. `choice`: { stock_wifi }. */
+/** Copies everything, reads it back, and only then has the Kobo start it. `choice`: { stock_wifi, updates, clock }. */
 export async function install(drive, choice, files, progress) {
   const { jobs, start, update } = plan(files);
   // The downloaded archive may differ from the version advertised when setup opened.
@@ -117,6 +118,7 @@ export async function install(drive, choice, files, progress) {
   for (const job of jobs) await copy(job);
   for (const job of jobs) await check(job);
   await writeVerified(drive, SETTINGS, applySettings(await drive.text(SETTINGS), { stock_wifi: choice.stock_wifi }));
+  await saveChoices(drive, APP, choice);
   await drive.remove(`${HOME}/failed-starts`);
   await drive.remove(`${HOME}/stock-once`);
   try {

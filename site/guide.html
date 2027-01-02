@@ -3,9 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Setup and recovery — Unkindle</title>
+  <title>Install Kuiwi on a Kindle or Kobo, and recovery — Unkindle</title>
   <meta name="description" content="Check your Kindle or Kobo before installing Kuiwi, connect a USB drive and learn how to return to the original software.">
   <link rel="canonical" href="https://acestronautical.github.io/unkindle/guide.html">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://acestronautical.github.io/unkindle/guide.html">
+  <meta property="og:title" content="Install Kuiwi on a Kindle or Kobo">
+  <meta property="og:description" content="What you need, how to install from your browser, and how to switch back or recover.">
+  <meta property="og:image" content="https://acestronautical.github.io/unkindle/preview.png">
   <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -17,48 +22,34 @@
   <main class="guide">
     <h1>Setup and recovery</h1>
     <p>Unkindle opens <a href="https://acestronautical.github.io/kuiwi/">Kuiwi</a> at startup. The original software stays installed.</p>
-    <p class="box">Setup is experimental. Charge your reader and back up important files first. If the reader doesn’t start normally, follow the <a href="#recovery">recovery steps</a>.</p>
+    <p class="box">Setup is experimental. Charge your reader and back up important files first. If it doesn’t start normally, follow the <a href="#recovery">recovery steps</a>.</p>
     <h2>Before you plug in</h2>
-    <p><strong>Tolino:</strong> <a href="./?tolino&amp;kobo">check your reader</a> in Chrome or Edge. Vision Color, Shine 5 and Shine Color can report a model and firmware. On older drives with a <code>.tolino</code> folder, you can supply the model yourself for a report. MTP-only readers aren’t accessible here. Don’t copy a Kobo startup package to a Tolino.</p>
     <ul>
-      <li><strong>Kindle:</strong> tested on Oasis 3 (2019) and Voyage. You need a <a href="https://kindlemodding.org/jailbreaking/">jailbroken Kindle</a> with the passcode off. Kuiwi needs a touchscreen.</li>
-      <li><strong>Kobo:</strong> tested on Libra 2. No jailbreak needed. Finish any pending update first.</li>
-      <li><strong>Kobo Sage and original Elipsa:</strong> screen support is experimental. Setup checks the bundled version of Kuiwi and won’t install it if it lacks the display driver. The Elipsa 2E uses a different screen driver.</li>
-      <li><strong>Both:</strong> use Chrome or Edge on a computer, a USB data cable and a reader that appears as a writable drive.</li>
+      <li><strong>Kindle:</strong> <a href="https://kindlemodding.org/jailbreaking/">jailbroken</a>, touchscreen, passcode off.</li>
+      <li><strong>Kobo:</strong> no jailbreak needed. Finish any pending update first.</li>
+      <li><strong>Both:</strong> Chrome or Edge on a computer, and a USB data cable.</li>
     </ul>
-    <p><a href="https://github.com/acestronautical/kuiwi/blob/main/docs/hardware.md">Other models and known limitations</a></p>
-    <details>
-      <summary>Kindles released in 2012 or earlier</summary>
-      <p>You can run the checks on a jailbroken Kindle Touch or first-generation Paperwhite. Neither is verified. Please report the result in setup, even if it works. Kindle Keyboard and Kindle 4 have experimental navigation code but no compatible installer. Don’t use the touchscreen package on them.</p>
-      <p>After <a href="https://www.amazon.com/gp/help/customer/display.html?nodeId=TRXsYxKJr4WTdsVs2P">Amazon’s May 2026 cutoff</a>, you can still read downloaded books while signed in. Don’t deregister or factory reset the device: you can’t register it again.</p>
-    </details>
+    <p>Tested on <strong>Kindle Oasis 3 (2019), Kindle Voyage, Kobo Libra 2 and Kobo Forma</strong>. Other models may work. Check the <a href="https://github.com/acestronautical/kuiwi/blob/main/docs/hardware.md">hardware notes</a> for yours, and please <a href="https://github.com/acestronautical/unkindle/discussions/new?category=show-and-tell&amp;title=%5BDevice%5D%20&amp;body=-%20Reader%3A%0A-%20Firmware%3A%0A-%20Kuiwi%20version%3A%0A%0AWhat%20worked%2C%20what%20failed%20and%20where%20setup%20stopped%20%28if%20applicable%29%3A%0A%0A%0ALeave%20out%20your%20serial%20number%20and%20anything%20else%20private.%0A">tell me how it went</a>.</p>
+    <p><strong>Kindle from 2012 or earlier?</strong> Don’t deregister or factory reset it. <a href="https://www.amazon.com/gp/help/customer/display.html?nodeId=TRXsYxKJr4WTdsVs2P">You can’t register it again.</a></p>
     <h2>Connect and install</h2>
-    <p>To look up a reader first, open <strong>Check compatibility before connecting</strong> in setup. Search by name, generation, codename or short model code, never a full serial number. Results are for reference only. The drive determines which setup runs.</p>
-    <p><strong>Not on the tested list?</strong> You’re welcome to try setup if your reader meets the requirements. Read the <a href="#recovery">recovery steps</a> first. If setup stops, <a href="https://github.com/acestronautical/unkindle/discussions/new?category=device-reports">tell me where</a>. If it works, please report that too. Include the model and software version, never the serial number.</p>
-    <p>To see the steps without touching your reader, practise with a <a href="./?demo">virtual Kindle</a> or <a href="./?demo&amp;kobo">virtual Kobo</a>.</p>
-    <p>You can also preview setup for the <a href="./?demo=sage&amp;kobo">Sage</a>, <a href="./?demo=elipsa&amp;kobo">original Elipsa</a> or <a href="./?demo=elipsa2e&amp;kobo">Elipsa 2E</a>. Practice mode simulates the USB drive, not the screen or touch controls.</p>
+    <p>To see the steps first, practise with a <a href="./?demo">virtual Kindle</a> or <a href="./?demo&amp;kobo">virtual Kobo</a>.</p>
     <ol>
       <li>Open <a href="./">setup</a> and plug in your reader. On Kobo, tap <strong>Connect</strong>.</li>
-      <li>Click <strong>Choose your reader</strong> and select the <strong>Kindle</strong> or <strong>KOBOeReader</strong> drive itself. Unkindle identifies it without writing anything. Review the checklist for your reader, then continue and allow write access.</li>
-      <li>Check the detected model if shown. If only the Kindle folders are recognizable, confirm you chose the reader itself. On Kindle, follow the prompts to restart and reconnect for the jailbreak check. If a check fails, stop and read the error.</li>
-      <li>Review <strong>More settings</strong>, then choose <strong>Install</strong>. Wait for copying to finish.</li>
-      <li>Eject the drive before unplugging. Kobo restarts automatically. On Kindle, follow the restart instructions in setup.</li>
+      <li>Click <strong>Choose your reader</strong> and select the <strong>Kindle</strong> or <strong>KOBOeReader</strong> drive itself, not a folder inside it.</li>
+      <li>Follow the checks. On Kindle, you’ll restart and reconnect once. If a check fails, stop and read the error.</li>
+      <li>Look through <strong>More settings</strong>, then choose <strong>Install</strong>.</li>
+      <li>Eject the drive, then unplug. Kobo restarts by itself. On Kindle, follow the steps shown.</li>
     </ol>
     <div class="examples">
-      <figure><a href="choose-drive.png"><img src="choose-drive.png" alt="Kindle connection screen with the Choose the Kindle button"></a><figcaption>Kindle: choose the drive itself.</figcaption></figure>
-      <figure><a href="review-kobo.png"><img src="review-kobo.png" alt="Kobo review screen with More settings expanded"></a><figcaption>Kobo: review Wi-Fi settings before installing.</figcaption></figure>
+      <figure><a href="choose-drive.png"><img src="choose-drive.png" alt="Kindle connection screen with the Choose the Kindle button"></a><figcaption>Choose the drive itself.</figcaption></figure>
+      <figure><a href="review-kobo.png"><img src="review-kobo.png" alt="Kobo review screen with More settings expanded"></a><figcaption>Look through the settings before installing.</figcaption></figure>
     </div>
-    <p><strong>Kindle Wi-Fi:</strong> Amazon’s software can go online before Unkindle starts. To stay offline, turn on airplane mode before restarting.</p>
-    <p id="usb"><strong>Can’t find the drive?</strong> Try another USB port and a data cable. Seeing the reader in Calibre isn’t enough. Don’t select a folder copied to your computer.</p>
-    <details>
-      <summary>For developers: SSH over USB</summary>
-      <p>You don’t need SSH for setup. If you’ve enabled it over USB, the cable carries a network connection instead of showing your reader as a drive. Turn off SSH over USB and reconnect the cable. SSH over Wi-Fi is separate.</p>
-      <p>On a Kindle using USBNetLite, type <kbd>;un</kbd> in the Kindle’s search bar to switch back to file transfers if USB networking is on. For help testing startup changes, see the <a href="https://github.com/acestronautical/unkindle/blob/main/CONTRIBUTING.md#deploy-over-ssh">developer guide</a>.</p>
-    </details>
-    <h2 id="switch-back">Use the original software for one session</h2>
-    <p>While Unkindle is running, press the power button <strong>seven times quickly</strong>. Allow a minute or two. A Kobo restarts automatically. A Kindle switches without restarting.</p>
-    <p>On a Kobo with page buttons, you can also hold one during startup to skip Kuiwi once.</p>
-    <p>Restart to open Kuiwi again. If you chose to try it just once on Kindle, reopen <a href="./">setup</a> and choose <strong>Change or update</strong> instead.</p>
+    <p><strong>Off unless you turn them on:</strong> update checks and setting the clock over Wi-Fi. You can choose both under <strong>More settings</strong>, or later in Kuiwi. Kuiwi always asks before installing an update.</p>
+    <p><strong>Kindle Wi-Fi:</strong> Amazon’s software can go online before Unkindle starts. To prevent that, turn on airplane mode before restarting.</p>
+    <p id="usb"><strong>Can’t find the drive?</strong> Try another USB port and a data cable. If you turned on SSH over USB, turn it off.</p>
+    <h2 id="switch-back">Switch back for one session</h2>
+    <p>Press the power button <strong>seven times quickly</strong>, then wait a minute or two. Restart to open Kuiwi again.</p>
+    <p>If you chose to try it once on Kindle, reopen <a href="./">setup</a> and choose <strong>Change or update</strong> instead.</p>
     <h2 id="recovery">Recovery and removal</h2>
     <p><strong>If the screen stays frozen:</strong> eject the drive if it’s mounted, unplug the reader and hold power for about 40 seconds. If Kuiwi crashes three times in quick succession, Unkindle brings back the original interface.</p>
     <p><strong>Disable automatic startup:</strong> put an empty file named <code>UNKINDLE_OFF</code> at the top of the reader’s drive, without a <code>.txt</code> extension. Eject and restart. To enable Unkindle again, remove the file and restart.</p>

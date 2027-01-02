@@ -1,0 +1,56 @@
+name: Setup or startup doesn’t work
+description: The setup page, starting up, switching back or uninstalling
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Screen frozen?** Try the [recovery steps](https://acestronautical.github.io/unkindle/guide.html#recovery) first.
+        Problems while reading belong in [Kuiwi](https://github.com/acestronautical/kuiwi/issues/new/choose).
+        Leave out serial numbers and anything else private.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it stop?
+      options:
+        - Connecting or choosing the drive
+        - Checking the reader
+        - Copying
+        - Starting up
+        - Switching back to the original software
+        - Uninstalling
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the exact message, if there was one. A screenshot or photo helps.
+    validations:
+      required: true
+  - type: input
+    id: reader
+    attributes:
+      label: Reader
+      placeholder: Kindle Paperwhite 4
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Software version of the reader
+      placeholder: 5.16.2.1.1
+  - type: input
+    id: computer
+    attributes:
+      label: Computer and browser
+      placeholder: Windows 11, Chrome
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        If you can get to them: `unkindle.log` and `autostart.log` in the `unkindle` folder on a Kindle’s drive, or `unkindle.log` and `start.log` in `.adds/unkindle` on a Kobo’s.
+        Check them for anything private first.
+      render: text
