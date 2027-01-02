@@ -112,7 +112,7 @@ was verified. A successful cable-free startup and teardown is not sufficient.
 
 ## Deploy over SSH
 
-For Kindle development only. Enable SSH under **Settings → Developer** in Kuiwi or use USBNetLite.
+For Kindle development only. Enable SSH under **Settings → Device → Developer** in Kuiwi or use USBNetLite.
 Verify access before restarting with changed startup scripts. Replace the example USB address with yours.
 
 ```sh
